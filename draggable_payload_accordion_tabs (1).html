@@ -1,0 +1,1854 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Stateless AI Chat with Custom Toggles</title>
+    <!-- Tailwind CSS for styling -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Inter Font -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- FontAwesome icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        @font-face {
+            font-family: 'Onest';
+            font-style: normal;
+            font-weight: 400;
+            font-display: swap;
+            src: local('Onest'), local('Arial');
+        }
+        @font-face {
+            font-family: 'generalSans';
+            font-style: normal;
+            font-weight: 400;
+            font-display: swap;
+            src: local('General Sans'), local('Arial');
+        }
+        
+        /* GetLayers Resolved Tokens & Variables */
+        :root {
+            --background: #0d0d0d;
+            --text-primary: #f5f5f5;
+            --text-secondary: #a6a6a6;
+            --text-muted: #868686;
+            --border-soft: #ffffff14;
+            --tw-well: #ffffff0d;
+            --tw-well-hover: #ffffff13;
+            --tw-fill-to: #ffffff26;
+            --glass-tint: #ffffff0b;
+            --accent-glow: #96aab46b;
+            --accent-warm-flat: #ffa582;
+            --accent-warm-glow: #ffa58273;
+            --accent-gradient: linear-gradient(150deg, #e8eaef 0%, #bcc0ca 52%, #e8eaef 100%);
+            --radius-pill: 9999px;
+            --radius-card: 12px;
+            --radius-tw-well: 10px;
+            --radius-tw-card: 16px;
+            --font-general: "generalSans", "Inter", sans-serif;
+            --font-onest: "Onest", "Inter", sans-serif;
+            --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+            --focus-ring: transparent !important;
+            --focus-ring-width: 0px !important;
+            --glass-blur: 12px;
+            --press: 0;
+            --lift: 0;
+            --btn-hover: 0;
+        }
+
+        body { font-family: var(--font-onest); background-color: var(--background); }
+        
+        /* Scrollbar */
+        .custom-scrollbar::-webkit-scrollbar { width: 5px; }
+        .custom-scrollbar::-webkit-scrollbar-track { background: transparent; }
+        .custom-scrollbar::-webkit-scrollbar-thumb { background: #334155; border-radius: 4px; }
+
+        /* GetLayers Glass Header Pill Button */
+        .button-glass, .glass-black-header {
+            display: inline-flex;
+            align-items: center;
+            justify-content: space-between;
+            width: 100%;
+            padding: 0.35rem 0.7rem;
+            min-height: 1.95rem;
+            border: 1px solid var(--border-soft);
+            border-radius: var(--radius-tw-well);
+            color: var(--text-secondary);
+            background: linear-gradient(180deg, rgba(30, 30, 30, 0.64) 0%, rgba(20, 20, 22, 0.8) 100%);
+            backdrop-filter: blur(var(--glass-blur)) saturate(140%);
+            -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(140%);
+            transform: scale(calc(1 - var(--press) * 0.03));
+            transition: border-color 0.2s ease, color 0.2s ease, background-color 0.2s ease, transform 0.15s ease;
+            cursor: pointer;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
+        }
+        .button-glass:hover, .glass-black-header:hover {
+            border-color: rgba(255, 255, 255, 0.18);
+            color: var(--text-primary);
+            background: linear-gradient(180deg, rgba(45, 45, 50, 0.75) 0%, rgba(25, 25, 28, 0.9) 100%);
+        }
+        .accordion-card.open .glass-black-header {
+            border-bottom-left-radius: 0;
+            border-bottom-right-radius: 0;
+            border-color: rgba(255, 255, 255, 0.22);
+            color: var(--text-primary);
+        }
+
+        /* GetLayers Primary Action Button (Send CTA) */
+        .tw-action-primary {
+            min-height: 2.6rem;
+            padding: 0.5rem 1.25rem;
+            font-family: var(--font-general);
+            font-size: 0.9rem;
+            font-weight: 500;
+            border-radius: var(--radius-pill);
+            border: 1px solid transparent;
+            color: var(--text-primary);
+            background: rgba(255, 255, 255, 0.08);
+            box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.12), inset 0 -12px 20px -16px rgba(255, 165, 130, 0.45);
+            transition: all 0.2s ease;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+        .tw-action-primary:hover {
+            background: rgba(255, 255, 255, 0.12);
+            border-color: rgba(255, 255, 255, 0.18);
+            box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.18), inset 0 -12px 24px -14px rgba(255, 165, 130, 0.65), 0 4px 16px -8px rgba(255, 165, 130, 0.35);
+        }
+
+        /* GetLayers Segmented Control Option (Tab) */
+        .tw-segment {
+            display: flex;
+            background: #0d0d0d;
+            border: 1px solid var(--border-soft);
+            border-radius: var(--radius-tw-card);
+            padding: 0.25rem;
+            gap: 0.25rem;
+        }
+        .tw-segment-opt {
+            flex: 1;
+            font-family: var(--font-general);
+            font-size: 0.8rem;
+            min-height: 2rem;
+            color: var(--text-secondary);
+            border-radius: calc(10px - 0.2rem);
+            background: transparent;
+            border: none;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.4rem;
+            transition: color 0.15s ease, background 0.15s ease, box-shadow 0.15s ease;
+        }
+        .tw-segment-opt:hover {
+            color: var(--text-primary);
+        }
+        .tw-segment-opt[data-active="true"] {
+            color: var(--text-primary);
+            background: var(--tw-fill-to);
+            box-shadow: 0 1px 4px rgba(0, 0, 0, 0.35);
+        }
+
+        /* GetLayers Toggle Chip */
+        .tw-chips {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            align-items: center;
+        }
+        .tw-chip {
+            height: 1.85rem;
+            padding-inline: 0.7rem;
+            font-size: 0.8rem;
+            font-family: var(--font-general);
+            border-radius: 10px;
+            background: var(--tw-well);
+            border: 1px solid var(--border-soft);
+            color: var(--text-secondary);
+            white-space: nowrap;
+            cursor: pointer;
+            transition: background 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .tw-chip:hover {
+            background: var(--tw-well-hover);
+            color: var(--text-primary);
+        }
+        .tw-chip[data-active="true"], .tw-chip[aria-pressed="true"] {
+            background: var(--tw-fill-to);
+            color: var(--text-primary);
+            border-color: rgba(255, 255, 255, 0.2);
+            box-shadow: 0 1px 4px rgba(0,0,0,0.35);
+        }
+
+        /* Panel mode switches (Dual Chat / History) */
+        .mode-switch {
+            position: relative;
+            display: inline-flex;
+            align-items: center;
+            height: 1.25rem;
+            width: 2.25rem;
+            flex-shrink: 0;
+            border-radius: 9999px;
+            border: 1px solid var(--border-soft);
+            background: #27272a;
+            transition: background 0.15s ease, border-color 0.15s ease;
+            cursor: pointer;
+            padding: 0;
+        }
+        .mode-switch[data-active="true"] {
+            background: var(--tw-fill-to);
+            border-color: rgba(255, 255, 255, 0.22);
+        }
+        .mode-switch-thumb {
+            display: block;
+            height: 0.875rem;
+            width: 0.875rem;
+            border-radius: 9999px;
+            background: #d4d4d8;
+            transform: translateX(0.15rem);
+            transition: transform 0.15s ease, background 0.15s ease;
+            box-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+        }
+        .mode-switch[data-active="true"] .mode-switch-thumb {
+            background: #f5f5f5;
+            transform: translateX(1.15rem);
+        }
+        .mode-switch-label {
+            font-size: 10px;
+            font-weight: 700;
+            width: 1.4rem;
+            color: var(--text-muted);
+            transition: color 0.15s ease;
+        }
+        .mode-switch[data-active="true"] + .mode-switch-label,
+        .mode-switch-label[data-active="true"] {
+            color: var(--text-primary);
+        }
+
+        /* Compact status / action pills used in Payload + list cards */
+        .ui-pill {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            height: 1.4rem;
+            padding: 0 0.55rem;
+            border-radius: 9999px;
+            font-family: var(--font-general);
+            font-size: 0.7rem;
+            font-weight: 500;
+            color: var(--text-secondary);
+            background: var(--tw-well);
+            border: 1px solid var(--border-soft);
+            white-space: nowrap;
+        }
+        .ui-pill-active {
+            color: var(--text-primary);
+            background: var(--tw-fill-to);
+            border-color: rgba(255, 255, 255, 0.2);
+        }
+        .ui-pill-muted {
+            opacity: 0.75;
+        }
+
+        /* GetLayers Well Button (Compact Secondary / Pill CTA) */
+        .tw-well-btn {
+            height: 1.7rem;
+            width: 100%;
+            font-family: var(--font-general);
+            font-size: 0.86rem;
+            color: var(--text-primary);
+            border: 1px solid var(--border-soft);
+            border-radius: var(--radius-pill);
+            background: rgba(255, 255, 255, 0.05);
+            box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.08);
+            cursor: pointer;
+            transition: background 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            padding: 0 0.8rem;
+        }
+        .tw-well-btn:hover {
+            background: rgba(255, 255, 255, 0.09);
+            border-color: rgba(255, 255, 255, 0.18);
+            box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.12), inset 0 -4px 12px rgba(150, 170, 180, 0.42);
+        }
+
+        /* Silver CTA Button */
+        .btn-silver {
+            font-family: var(--font-general);
+            font-size: 0.85rem;
+            letter-spacing: -0.01em;
+            border-radius: var(--radius-pill);
+            color: var(--text-primary);
+            background: rgba(255, 255, 255, calc(0.055 + var(--btn-hover) * 0.07));
+            box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.16), inset 0 -14px 24px -16px rgba(255, 255, 255, 0.16);
+            border: 1px solid var(--border-soft);
+            padding: 0.4rem 0.9rem;
+            transition: all 0.2s ease;
+        }
+        .btn-silver:hover {
+            --btn-hover: 1;
+            border-color: rgba(255, 255, 255, 0.25);
+        }
+
+        /* Futuristic Center-Spread Accordion Animation */
+        .accordion-body {
+            transition: max-height 0.35s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.25s ease, transform 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+            max-height: 0px;
+            opacity: 0;
+            overflow: hidden;
+            transform-origin: center center;
+            transform: scaleY(0);
+            display: none !important;
+            position: relative;
+        }
+        .accordion-body.open {
+            display: block !important;
+            max-height: 800px;
+            opacity: 1;
+            transform: scaleY(1);
+            animation: scanner-expand 0.35s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+        .accordion-body.open.flex {
+            display: flex !important;
+        }
+        .accordion-body.open {
+            display: block;
+            max-height: 800px;
+            opacity: 1;
+            transform: scaleY(1);
+            animation: scanner-expand 0.35s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+        .accordion-body.open::before,
+        .accordion-body.open::after {
+            content: '';
+            position: absolute;
+            left: 0;
+            right: 0;
+            height: 1px;
+            background: linear-gradient(90deg, transparent, rgba(56, 189, 248, 0.75), transparent);
+            box-shadow: 0 0 8px rgba(56, 189, 248, 0.55);
+            pointer-events: none;
+            opacity: 0;
+            z-index: 20;
+        }
+        .accordion-body.open::before {
+            top: 50%;
+            animation: scan-up 0.45s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+        .accordion-body.open::after {
+            bottom: 50%;
+            animation: scan-down 0.45s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+        @keyframes scanner-expand {
+            0% {
+                clip-path: inset(50% 0 50% 0);
+                opacity: 0;
+            }
+            100% {
+                clip-path: inset(0% 0 0% 0);
+                opacity: 1;
+            }
+        }
+        @keyframes scan-up {
+            0% { top: 50%; opacity: 0.9; }
+            80% { top: 0%; opacity: 0.6; }
+            100% { top: 0%; opacity: 0; }
+        }
+        @keyframes scan-down {
+            0% { bottom: 50%; opacity: 0.9; }
+            80% { bottom: 0%; opacity: 0.6; }
+            100% { bottom: 0%; opacity: 0; }
+        }
+        .accordion-body.open {
+            display: block;
+            max-height: 800px;
+            opacity: 1;
+            transform: scaleY(1);
+        }
+
+        /* Border Glow Animation Styles */
+        .xnav-card {
+            position: relative;
+            background-color: var(--background);
+            border-radius: var(--radius-tw-card);
+            border: 1px solid var(--border-soft);
+            overflow: hidden;
+            transition: transform 0.2s ease, border-color 0.2s ease;
+        }
+        .xnav-card:hover {
+            border-color: rgba(255, 255, 255, 0.18);
+        }
+        .border-glow {
+            position: absolute;
+            inset: 0;
+            pointer-events: none;
+            border-radius: inherit;
+            overflow: hidden;
+            transition: opacity 0.3s ease;
+        }
+        .border-glow-blob {
+            position: absolute;
+            width: 140px;
+            height: 140px;
+            background: radial-gradient(circle, rgba(255, 255, 255, 0.18) 0%, rgba(255, 255, 255, 0) 70%);
+            border-radius: 50%;
+            filter: blur(10px);
+            pointer-events: none;
+            transition: transform 0.1s ease-out;
+        }
+    </style>
+</head>
+<body id="app-body" class="bg-[#0d0d0d] text-[#f5f5f5] h-screen flex flex-col overflow-hidden transition-colors duration-200">
+
+    <div class="flex-1 flex overflow-hidden relative bg-[#0d0d0d] h-screen">
+        <!-- Chat Main Area -->
+        <main class="flex-1 flex flex-col min-w-0 w-full overflow-hidden relative bg-[#0d0d0d]">
+            <!-- Hamburger opens inspector panel -->
+            <button type="button" onclick="toggleInspectorPanel()" id="inspector-toggle-btn" title="Open panel" aria-label="Open panel" class="inline-flex items-center justify-center !h-9 !w-9 !p-0 absolute top-3 right-3 z-20 border-0 bg-transparent">
+                <i class="fa-solid fa-bars text-[#a6a6a6]"></i>
+            </button>
+
+            <!-- Notification feedback banner -->
+            <div id="notification-box" class="hidden absolute top-3 left-1/2 transform -translate-x-1/2 z-50 bg-[#18181b] text-[#f5f5f5] px-3.5 py-1.5 rounded-full shadow-xl text-xs flex items-center gap-2 border border-[#ffffff14]">
+                <i class="fa-solid fa-info-circle text-sky-400"></i>
+                <span id="notification-text">Notification message</span>
+            </div>
+
+            <!-- Chat panes container -->
+            <div id="chat-panes-wrapper" class="flex-1 flex overflow-hidden">
+                <!-- Pane A -->
+                <div id="pane-a" class="flex-1 flex flex-col h-full min-w-0">
+                    <div id="chat-container-a" class="flex-1 overflow-y-auto custom-scrollbar space-y-3 px-4 sm:px-6 pt-14 pb-3">
+                        <!-- Messages dynamically rendered here -->
+                    </div>
+                </div>
+
+                <!-- Pane B -->
+                <div id="pane-b" class="flex-1 flex flex-col h-full min-w-0 border-l border-[#ffffff14] hidden">
+                    <div class="px-4 pt-3 pb-0 flex justify-end shrink-0">
+                        <select id="model-b-select" class="bg-[#121214] border border-[#ffffff14] rounded-lg px-2 py-0.5 text-[10px] text-[#a6a6a6] focus:outline-none">
+                            <option value="variant">Standard Variant</option>
+                            <option value="creative">Creative Persona Variant</option>
+                        </select>
+                    </div>
+                    <div id="chat-container-b" class="flex-1 overflow-y-auto custom-scrollbar space-y-3 px-4 sm:px-6 py-3">
+                        <!-- Messages dynamically rendered here -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- Chat Input Form -->
+            <div class="shrink-0 px-4 sm:px-6 pb-4 pt-1">
+                <form id="chat-form" onsubmit="handleSendMessage(event)" class="flex items-center gap-2 bg-[#121214] border border-[#ffffff14] p-2 rounded-2xl shadow-lg">
+                    <button type="button" onclick="clearChat()" title="Clear Chat" class="tw-chip !h-8 !w-8 !p-0 justify-center">
+                        <i class="fa-solid fa-trash-can text-xs"></i>
+                    </button>
+                    <input 
+                        type="text" 
+                        id="user-input" 
+                        oninput="updatePayloadPreview()"
+                        placeholder="Type your message here..." 
+                        autocomplete="off"
+                        class="flex-1 bg-transparent border-none px-3 py-1.5 focus:outline-none text-xs sm:text-sm text-[#f5f5f5] placeholder-[#868686]"
+                    >
+                    <button 
+                        type="submit" 
+                        id="send-btn"
+                        class="tw-action-primary"
+                    >
+                        <i class="fa-solid fa-paper-plane text-[10px]"></i>
+                    </button>
+                </form>
+            </div>
+        </main>
+        <!-- Single Unified Right Side Panel -->
+        <aside id="inspector-panel" class="hidden absolute lg:relative right-0 top-0 bottom-0 w-72 sm:w-80 bg-[#121214] border-l border-zinc-800 flex flex-col transition-all duration-300 shadow-2xl z-30">
+            <div class="p-3 border-b border-zinc-800 bg-[#121214] space-y-2.5">
+                <div class="flex justify-between items-center">
+                    <button onclick="toggleInspectorPanel()" class="tw-chip !h-7 !w-7 !p-0 justify-center" title="Close panel" aria-label="Close panel">
+                        <i class="fa-solid fa-xmark text-xs"></i>
+                    </button>
+                </div>
+
+                <!-- Dual Chat & History live in the panel (global chat modes) -->
+                <div class="flex items-center justify-between gap-2 text-xs">
+                    <div class="flex items-center gap-2 min-w-0">
+                        <span class="font-semibold uppercase tracking-wider text-[10px] text-zinc-400 shrink-0">Dual Chat</span>
+                        <button type="button" id="toggle-dual" onclick="toggleDualChatMode()" class="mode-switch" aria-pressed="false" title="Compare two assistants side by side">
+                            <span id="dual-thumb" class="mode-switch-thumb"></span>
+                        </button>
+                        <span id="dual-label" class="mode-switch-label">OFF</span>
+                    </div>
+                    <div class="flex items-center gap-2 min-w-0">
+                        <span class="font-semibold uppercase tracking-wider text-[10px] text-zinc-400 shrink-0">History</span>
+                        <button type="button" id="toggle-stateless" onclick="toggleStatelessMode()" class="mode-switch" aria-pressed="false" title="Include prior messages in the next request">
+                            <span id="stateless-thumb" class="mode-switch-thumb"></span>
+                        </button>
+                        <span id="stateless-label" class="mode-switch-label">OFF</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="flex border-b border-zinc-800 bg-[#18181b] p-1.5 gap-1">
+                <button onclick="switchTab('history')" id="tab-btn-history" class="flex-1 py-1.5 px-1.5 text-[10px] font-medium rounded-lg bg-zinc-800 text-zinc-100 border border-zinc-700 shadow-sm transition flex items-center justify-center gap-1">
+                    <i class="fa-solid fa-comments text-zinc-400"></i> History
+                </button>
+                <button onclick="switchTab('groups')" id="tab-btn-groups" class="flex-1 py-1.5 px-1.5 text-[10px] font-medium rounded-lg bg-zinc-900 text-zinc-400 hover:text-zinc-200 border border-zinc-800 transition flex items-center justify-center gap-1">
+                    <i class="fa-solid fa-boxes-stacked"></i> Groups
+                </button>
+                <button onclick="switchTab('profiles')" id="tab-btn-profiles" class="flex-1 py-1.5 px-1.5 text-[10px] font-medium rounded-lg bg-zinc-900 text-zinc-400 hover:text-zinc-200 border border-zinc-800 transition flex items-center justify-center gap-1">
+                    <i class="fa-solid fa-id-card"></i> Profiles
+                </button>
+                <button onclick="switchTab('payload')" id="tab-btn-payload" class="flex-1 py-1.5 px-1.5 text-[10px] font-medium rounded-lg bg-zinc-900 text-zinc-400 hover:text-zinc-200 border border-zinc-800 transition flex items-center justify-center gap-1">
+                    <i class="fa-solid fa-terminal"></i> Payload
+                </button>
+            </div>
+
+            <div id="tab-content-history" class="flex-1 flex flex-col overflow-hidden bg-[#121214]">
+                <div class="p-2.5 bg-[#18181b] text-[11px] text-zinc-400 border-b border-zinc-800">
+                    <p>Toggle or reorder messages sent to the AI.</p>
+                </div>
+                <div id="inspector-list" class="flex-1 overflow-y-auto custom-scrollbar p-2.5 space-y-1.5"></div>
+                <div class="p-2.5 border-t border-zinc-800 bg-[#18181b] flex justify-between items-center text-[11px] text-zinc-400">
+                    <span id="inspector-summary-text">0 of 1 included</span>
+                    <div class="tw-chips">
+                        <button type="button" onclick="setAllInclusion(true)" class="tw-chip !h-6 !px-2 !text-[10px]">All</button>
+                        <button type="button" onclick="setAllInclusion(false)" class="tw-chip !h-6 !px-2 !text-[10px]">None</button>
+                    </div>
+                </div>
+            </div>
+
+            <div id="tab-content-groups" class="flex-1 flex flex-col overflow-hidden hidden bg-[#121214]">
+                <div class="p-2.5 bg-[#18181b] text-[11px] text-zinc-400 border-b border-zinc-800">
+                    <p>Group messages into clusters and toggle them together.</p>
+                </div>
+                <div class="p-2.5 border-b border-zinc-800 bg-[#18181b] flex gap-1.5 items-center">
+                    <input type="text" id="new-group-name" placeholder="New group name..." class="flex-1 bg-[#121214] border border-zinc-800 rounded-lg px-2.5 py-1.5 text-[11px] focus:outline-none focus:border-zinc-600 text-zinc-200 placeholder-zinc-500">
+                    <button type="button" onclick="createContextGroup()" class="tw-chip !h-7 !px-2.5 !text-[10px]" data-active="true">Add</button>
+                </div>
+                <div id="groups-list" class="flex-1 overflow-y-auto custom-scrollbar p-2.5 space-y-1.5"></div>
+            </div>
+
+            <div id="tab-content-profiles" class="flex-1 flex flex-col overflow-hidden hidden bg-[#121214]">
+                <div class="p-2.5 bg-[#18181b] text-[11px] text-zinc-400 border-b border-zinc-800">
+                    <p>Static user background data & reference info.</p>
+                </div>
+                <div class="p-2.5 border-b border-zinc-800 bg-[#18181b] space-y-1.5">
+                    <input type="text" id="new-profile-name" placeholder="Profile title (e.g. Work Info)..." class="w-full bg-[#121214] border border-zinc-800 rounded-lg px-2.5 py-1.5 text-[11px] focus:outline-none focus:border-zinc-600 text-zinc-200 placeholder-zinc-500">
+                    <textarea id="new-profile-prompt" placeholder="Background details..." class="w-full bg-[#121214] border border-zinc-800 rounded-lg p-2.5 text-[11px] focus:outline-none focus:border-zinc-600 resize-none h-14 text-zinc-200 placeholder-zinc-500 font-mono"></textarea>
+                    <div class="flex justify-end">
+                        <button type="button" onclick="createUserProfile()" class="tw-chip !h-7 !px-2.5 !text-[10px]" data-active="true">Save Profile Block</button>
+                    </div>
+                </div>
+                <div id="profiles-list" class="flex-1 overflow-y-auto custom-scrollbar p-2.5 space-y-1.5"></div>
+            </div>
+
+            <!-- Tab Content: Prompt & Payload -->
+            <div id="tab-content-payload" class="flex-1 flex flex-col overflow-y-auto custom-scrollbar p-2.5 space-y-1.5 bg-[#121214] hidden">
+                
+                <!-- One-Click Session Export Accordion -->
+                <div id="card-export" draggable="true" class="accordion-card border border-zinc-800 rounded-xl overflow-hidden bg-[#1c1c20] shadow-md transition-all duration-300">
+                    <button onclick="toggleAccordion('export')" class="w-full glass-black-header py-1.5 px-2.5 text-left text-[11px] font-medium flex justify-between items-center transition cursor-pointer">
+                        <span class="flex items-center gap-1.5 text-zinc-200 relative z-10">
+                            <i class="fa-solid fa-grip-vertical text-[10px] text-zinc-500 cursor-grab active:cursor-grabbing mr-0.5"></i>
+                            <div class="w-4 h-4 rounded-full bg-zinc-800/80 flex items-center justify-center text-zinc-300 text-[9px]">
+                                <i class="fa-solid fa-download"></i>
+                            </div>
+                            One-Click Export
+                        </span>
+                        <i id="export-chevron" class="fa-solid fa-plus text-[10px] text-zinc-400 transform transition-transform duration-300 relative z-10"></i>
+                    </button>
+                    <div id="export-accordion-body" class="accordion-body bg-[#18181b] border-t border-zinc-800/80 p-3 flex items-center justify-between">
+                        <p class="text-[10px] text-zinc-400">Download full session as JSON.</p>
+                        <div class="tw-chips" role="group" aria-label="Export format">
+                            <button type="button" class="tw-chip" data-active="true" onclick="oneClickExportSession()">Export JSON</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- API Provider & Groq Key Configuration Accordion -->
+                <div id="card-apikey" draggable="true" class="accordion-card border border-zinc-800 rounded-xl overflow-hidden bg-[#1c1c20] shadow-md transition-all duration-300">
+                    <button onclick="toggleAccordion('apikey')" class="w-full glass-black-header py-1.5 px-2.5 text-left text-[11px] font-medium flex justify-between items-center transition cursor-pointer">
+                        <span class="flex items-center gap-1.5 text-zinc-200 relative z-10">
+                            <i class="fa-solid fa-grip-vertical text-[10px] text-zinc-500 cursor-grab active:cursor-grabbing mr-0.5"></i>
+                            <div class="w-4 h-4 rounded-full bg-zinc-800/80 flex items-center justify-center text-amber-400 text-[9px]">
+                                <i class="fa-solid fa-key"></i>
+                            </div>
+                            API Provider & Key
+                        </span>
+                        <i id="apikey-chevron" class="fa-solid fa-plus text-[10px] text-zinc-400 transform transition-transform duration-300 relative z-10"></i>
+                    </button>
+                    <div id="apikey-accordion-body" class="accordion-body bg-[#18181b] border-t border-zinc-800/80 p-3 space-y-2.5">
+                        <div class="flex items-center justify-between">
+                            <span class="text-[10px] text-zinc-400">Provider</span>
+                            <div class="tw-chips" role="group" aria-label="API Provider">
+                                <button type="button" id="provider-groq-btn" class="tw-chip !h-6 !px-2 !text-[10px]" data-active="true" onclick="setApiProvider('groq')">Groq</button>
+                            </div>
+                        </div>
+                        <div id="groq-config-fields" class="space-y-2">
+                            <div>
+                                <label class="text-[10px] text-zinc-400 block mb-1">Groq Model</label>
+                                <select id="groq-model-select" onchange="updatePayloadPreview()" class="w-full bg-[#121214] border border-zinc-800 rounded-lg px-2 py-1.5 text-[11px] text-zinc-200 focus:outline-none">
+                                    <option value="openai/gpt-oss-20b" selected>openai/gpt-oss-20b</option>
+                                    <option value="llama-3.3-70b-versatile">llama-3.3-70b-versatile</option>
+                                    <option value="llama-3.1-8b-instant">llama-3.1-8b-instant</option>
+                                    <option value="mixtral-8x7b-32768">mixtral-8x7b-32768</option>
+                                    <option value="gemma2-9b-it">gemma2-9b-it</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- System Prompt Input Accordion -->
+                <div id="card-sysprompt" draggable="true" class="accordion-card border border-zinc-800 rounded-xl overflow-hidden bg-[#1c1c20] shadow-md transition-all duration-300" onmousemove="handleGlowMove(event, this)" onmouseleave="handleGlowLeave(this)">
+                    <span class="border-glow border-glow-card-sm" aria-hidden="true" style="visibility: hidden; opacity: 0;"><span class="border-glow-blob" style="transform: translate(-50%, -50%) translate(236.975px, 0px);"></span><span class="border-glow-blob" style="transform: translate(-50%, -50%) translate(110.025px, 134px);"></span></span>
+                    <button onclick="toggleAccordion('sysprompt')" class="w-full glass-black-header py-1.5 px-2.5 text-left text-[11px] font-medium flex justify-between items-center transition cursor-pointer">
+                        <span class="flex items-center gap-1.5 text-zinc-200 relative z-10">
+                            <i class="fa-solid fa-grip-vertical text-[10px] text-zinc-500 cursor-grab active:cursor-grabbing mr-0.5"></i>
+                            <div class="w-4 h-4 rounded-full bg-zinc-800/80 flex items-center justify-center text-zinc-300 text-[9px]">
+                                <i class="fa-solid fa-terminal"></i>
+                            </div>
+                            System Prompt
+                        </span>
+                        <div class="flex items-center gap-2 relative z-10">
+                            <input type="checkbox" id="system-prompt-enabled" onchange="updatePayloadPreview(); event.stopPropagation();" checked class="rounded text-zinc-100 focus:ring-zinc-400 w-3.5 h-3.5 cursor-pointer accent-zinc-500">
+                            <i id="sysprompt-chevron" class="fa-solid fa-plus text-[10px] text-zinc-400 transform transition-transform duration-300"></i>
+                        </div>
+                    </button>
+                    <div id="sysprompt-accordion-body" class="accordion-body bg-[#18181b] border-t border-zinc-800/80 p-3 space-y-2">
+                        <div class="flex justify-between items-center">
+                            <span class="text-[10px] text-zinc-400">Configure base AI persona and behavior</span>
+                            <div class="tw-chips" role="group" aria-label="System prompt actions">
+                                <button type="button" onclick="resetSystemPrompt()" class="tw-chip">Reset</button>
+                                <button type="button" onclick="showNotification('System prompt saved.'); updatePayloadPreview();" class="tw-chip" data-active="true">Save</button>
+                            </div>
+                        </div>
+                        <textarea 
+                            id="system-prompt-input" 
+                            oninput="updatePayloadPreview()"
+                            class="w-full bg-[#121214] border border-zinc-800 rounded-xl p-2.5 text-[11px] text-zinc-200 focus:outline-none focus:border-zinc-600 font-mono resize-y min-h-[70px] max-h-[140px] custom-scrollbar"
+                        >You are a helpful AI assistant.</textarea>
+                    </div>
+                </div>
+
+                <!-- Module 1: Token Usage & History Accordion -->
+                <div id="card-tokens" draggable="true" class="accordion-card border border-zinc-800 rounded-xl overflow-hidden bg-[#1c1c20] shadow-md transition-all duration-300">
+                    <button onclick="toggleAccordion('tokens')" class="w-full glass-black-header py-1.5 px-2.5 text-left text-[11px] font-medium flex justify-between items-center transition cursor-pointer">
+                        <span class="flex items-center gap-1.5 text-zinc-200 relative z-10">
+                            <i class="fa-solid fa-grip-vertical text-[10px] text-zinc-500 cursor-grab active:cursor-grabbing mr-0.5"></i>
+                            <div class="w-4 h-4 rounded-full bg-zinc-800/80 flex items-center justify-center text-zinc-300 text-[9px]">
+                                <i class="fa-solid fa-coins"></i>
+                            </div>
+                            Token Usage & History
+                        </span>
+                        <div class="flex items-center gap-2 relative z-10">
+                            <span id="panel-total-tokens-badge" class="ui-pill text-[10px] font-mono">
+                                0 tok
+                            </span>
+                            <i id="tokens-chevron" class="fa-solid fa-plus text-[10px] text-zinc-400 transform transition-transform duration-300"></i>
+                        </div>
+                    </button>
+                    <div id="tokens-accordion-body" class="accordion-body bg-[#18181b] border-t border-zinc-800/80 flex flex-col space-y-2 p-3">
+                        <div class="flex items-center justify-between bg-[#121214] p-2.5 rounded-xl border border-zinc-800 text-xs">
+                            <span class="text-zinc-400 text-[11px] font-medium">Session Total:</span>
+                            <span id="tokens-module-total" class="font-bold font-mono text-zinc-100">0 tokens</span>
+                        </div>
+                        <div class="text-[10px] font-medium uppercase tracking-wider text-zinc-500 pt-1">Usage Log</div>
+                        <div id="tokens-module-list" class="max-h-[220px] overflow-y-auto custom-scrollbar space-y-1.5 pr-1">
+                            <div class="text-center text-zinc-500 py-4 text-[11px]">No token events logged yet.</div>
+                        </div>
+                        <div class="pt-1 border-t border-zinc-800 flex justify-end">
+                            <button onclick="clearTokenHistory()" class="text-[10px] text-zinc-400 hover:text-zinc-200 font-medium hover:underline">Clear Log</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Module 2: Generation Configuration Accordion -->
+                <div id="card-genconfig" draggable="true" class="accordion-card border border-zinc-800 rounded-xl overflow-hidden bg-[#1c1c20] shadow-md transition-all duration-300">
+                    <button onclick="toggleAccordion('genconfig')" class="w-full glass-black-header py-1.5 px-2.5 text-left text-[11px] font-medium flex justify-between items-center transition cursor-pointer">
+                        <span class="flex items-center gap-1.5 text-zinc-200 relative z-10">
+                            <i class="fa-solid fa-grip-vertical text-[10px] text-zinc-500 cursor-grab active:cursor-grabbing mr-0.5"></i>
+                            <div class="w-4 h-4 rounded-full bg-zinc-800/80 flex items-center justify-center text-zinc-300 text-[9px]">
+                                <i class="fa-solid fa-sliders"></i>
+                            </div>
+                            Generation Parameters
+                        </span>
+                        <i id="genconfig-chevron" class="fa-solid fa-plus text-[10px] text-zinc-400 transform transition-transform duration-300 relative z-10"></i>
+                    </button>
+                    <div id="genconfig-accordion-body" class="accordion-body bg-[#18181b] border-t border-zinc-800/80 p-3 space-y-1.5">
+                        <div>
+                            <div class="flex justify-between text-[11px] font-medium text-zinc-300 mb-0.5">
+                                <span>Temperature: <strong id="val-temp" class="text-zinc-100 font-mono">1.0</strong></span>
+                            </div>
+                            <input type="range" id="param-temp" min="0" max="2" step="0.1" value="1.0" oninput="document.getElementById('val-temp').innerText = this.value; updatePayloadPreview();" class="w-full accent-zinc-400 h-3 bg-zinc-700 rounded-lg appearance-none cursor-pointer">
+                        </div>
+                        <div>
+                            <div class="flex justify-between text-[11px] font-medium text-zinc-300 mb-0.5">
+                                <span>Top-P: <strong id="val-topp" class="text-zinc-100 font-mono">0.95</strong></span>
+                            </div>
+                            <input type="range" id="param-topp" min="0" max="1" step="0.05" value="0.95" oninput="document.getElementById('val-topp').innerText = this.value; updatePayloadPreview();" class="w-full accent-zinc-400 h-3 bg-zinc-700 rounded-lg appearance-none cursor-pointer">
+                        </div>
+                        <div>
+                            <div class="flex justify-between text-[11px] font-medium text-zinc-300 mb-0.5">
+                                <span>Top-K: <strong id="val-topk" class="text-zinc-100 font-mono">40</strong></span>
+                            </div>
+                            <input type="range" id="param-topk" min="1" max="100" step="1" value="40" oninput="document.getElementById('val-topk').innerText = this.value; updatePayloadPreview();" class="w-full accent-zinc-400 h-3 bg-zinc-700 rounded-lg appearance-none cursor-pointer">
+                        </div>
+                        <div>
+                            <div class="flex justify-between text-[11px] font-medium text-zinc-300 mb-0.5">
+                                <span>Max Output Tokens: <strong id="val-maxtokens" class="text-zinc-100 font-mono">2048</strong></span>
+                            </div>
+                            <input type="range" id="param-maxtokens" min="256" max="8192" step="256" value="2048" oninput="document.getElementById('val-maxtokens').innerText = this.value; updatePayloadPreview();" class="w-full accent-zinc-400 h-3 bg-zinc-700 rounded-lg appearance-none cursor-pointer">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Module 3: Safety Settings Accordion -->
+                <div id="card-safety" draggable="true" class="accordion-card border border-zinc-800 rounded-xl overflow-hidden bg-[#1c1c20] shadow-md transition-all duration-300">
+                    <button onclick="toggleAccordion('safety')" class="w-full glass-black-header py-1.5 px-2.5 text-left text-[11px] font-medium flex justify-between items-center transition cursor-pointer">
+                        <span class="flex items-center gap-1.5 text-zinc-200 relative z-10">
+                            <i class="fa-solid fa-grip-vertical text-[10px] text-zinc-500 cursor-grab active:cursor-grabbing mr-0.5"></i>
+                            <div class="w-4 h-4 rounded-full bg-zinc-800/80 flex items-center justify-center text-zinc-300 text-[9px]">
+                                <i class="fa-solid fa-shield-halved"></i>
+                            </div>
+                            Safety Settings
+                        </span>
+                        <i id="safety-chevron" class="fa-solid fa-plus text-[10px] text-zinc-400 transform transition-transform duration-300 relative z-10"></i>
+                    </button>
+                    <div id="safety-accordion-body" class="accordion-body bg-[#18181b] border-t border-zinc-800/80 p-3 space-y-2.5 text-[11px]">
+                        <div class="flex items-center justify-between">
+                            <span class="text-zinc-300 font-medium">Hate Speech:</span>
+                            <select id="safety-hate" onchange="updatePayloadPreview()" class="bg-[#121214] border border-zinc-700 rounded-lg px-2 py-1 text-[10px] text-zinc-200 focus:outline-none">
+                                <option value="BLOCK_MEDIUM_AND_ABOVE">Default (Medium+)</option>
+                                <option value="BLOCK_ONLY_HIGH">Block High Only</option>
+                                <option value="BLOCK_NONE">Block None</option>
+                            </select>
+                        </div>
+                        <div class="flex items-center justify-between">
+                            <span class="text-zinc-300 font-medium">Harassment:</span>
+                            <select id="safety-harassment" onchange="updatePayloadPreview()" class="bg-[#121214] border border-zinc-700 rounded-lg px-2 py-1 text-[10px] text-zinc-200 focus:outline-none">
+                                <option value="BLOCK_MEDIUM_AND_ABOVE">Default (Medium+)</option>
+                                <option value="BLOCK_ONLY_HIGH">Block High Only</option>
+                                <option value="BLOCK_NONE">Block None</option>
+                            </select>
+                        </div>
+                        <div class="flex items-center justify-between">
+                            <span class="text-zinc-300 font-medium">Dangerous Content:</span>
+                            <select id="safety-dangerous" onchange="updatePayloadPreview()" class="bg-[#121214] border border-zinc-700 rounded-lg px-2 py-1 text-[10px] text-zinc-200 focus:outline-none">
+                                <option value="BLOCK_MEDIUM_AND_ABOVE">Default (Medium+)</option>
+                                <option value="BLOCK_ONLY_HIGH">Block High Only</option>
+                                <option value="BLOCK_NONE">Block None</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Module 4: cURL Exporter Accordion -->
+                <div id="card-curlexport" draggable="true" class="accordion-card border border-zinc-800 rounded-xl overflow-hidden bg-[#1c1c20] shadow-md transition-all duration-300">
+                    <button onclick="toggleAccordion('curlexport')" class="w-full glass-black-header py-1.5 px-2.5 text-left text-[11px] font-medium flex justify-between items-center transition cursor-pointer">
+                        <span class="flex items-center gap-1.5 text-zinc-200 relative z-10">
+                            <i class="fa-solid fa-grip-vertical text-[10px] text-zinc-500 cursor-grab active:cursor-grabbing mr-0.5"></i>
+                            <div class="w-4 h-4 rounded-full bg-zinc-800/80 flex items-center justify-center text-zinc-300 text-[9px]">
+                                <i class="fa-solid fa-terminal"></i>
+                            </div>
+                            cURL Command Exporter
+                        </span>
+                        <i id="curlexport-chevron" class="fa-solid fa-plus text-[10px] text-zinc-400 transform transition-transform duration-300 relative z-10"></i>
+                    </button>
+                    <div id="curlexport-accordion-body" class="accordion-body bg-[#18181b] border-t border-zinc-800/80 p-3 space-y-2">
+                        <pre id="curl-preview-box" class="bg-[#121214] text-sky-300 p-2.5 rounded-xl text-[10px] font-mono overflow-auto max-h-[180px] custom-scrollbar leading-relaxed select-all border border-zinc-800 whitespace-pre-wrap"></pre>
+                        <div class="flex justify-end pt-1">
+                            <button onclick="copyCurlToClipboard()" class="ui-pill ui-pill-active text-[10px]">Copy cURL Command</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Module 5: Outgoing JSON Payload Accordion -->
+                <div id="card-payload" draggable="true" class="accordion-card border border-zinc-800 rounded-xl overflow-hidden bg-[#1c1c20] shadow-md transition-all duration-300">
+                    <button onclick="toggleAccordion('payload')" class="w-full glass-black-header py-1.5 px-2.5 text-left text-[11px] font-medium flex justify-between items-center transition cursor-pointer">
+                        <span class="flex items-center gap-1.5 text-zinc-200 relative z-10">
+                            <i class="fa-solid fa-grip-vertical text-[10px] text-zinc-500 cursor-grab active:cursor-grabbing mr-0.5"></i>
+                            <div class="w-4 h-4 rounded-full bg-zinc-800/80 flex items-center justify-center text-zinc-300 text-[9px]">
+                                <i class="fa-solid fa-code"></i>
+                            </div>
+                            Outgoing Payload JSON
+                        </span>
+                        <div class="flex items-center gap-2 relative z-10">
+                            <span id="payload-token-badge" class="ui-pill text-[10px] font-mono">
+                                ~0 tok
+                            </span>
+                            <i id="payload-chevron" class="fa-solid fa-plus text-[10px] text-zinc-400 transform transition-transform duration-300"></i>
+                        </div>
+                    </button>
+                    <div id="payload-accordion-body" class="accordion-body bg-[#18181b] border-t border-zinc-800/80 flex flex-col space-y-2 p-3">
+                        <pre id="payload-preview-box" class="bg-[#121214] text-emerald-400 p-3 rounded-xl text-[10px] font-mono overflow-auto h-[380px] custom-scrollbar leading-relaxed select-all border border-zinc-800"></pre>
+                        <div class="flex justify-between items-center pt-1 border-t border-zinc-800 text-[10px]">
+                            <span class="text-zinc-500">Verbatim Payload</span>
+                            <button onclick="copyPayloadToClipboard()" class="ui-pill ui-pill-active text-[10px]">Copy JSON</button>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </aside>
+    </div>
+
+    <!-- Application JavaScript -->
+    <script>
+        function handleGlowMove(e, cardElement) {
+            const glowWrapper = cardElement.querySelector('.border-glow');
+            if (!glowWrapper) return;
+            
+            glowWrapper.style.visibility = 'visible';
+            glowWrapper.style.opacity = '1';
+
+            const rect = cardElement.getBoundingClientRect();
+            const x = e.clientX - rect.left;
+            const y = e.clientY - rect.top;
+
+            const blobs = glowWrapper.querySelectorAll('.border-glow-blob');
+            if (blobs.length >= 2) {
+                blobs[0].style.transform = `translate(-50%, -50%) translate(${x.toFixed(4)}px, ${y.toFixed(4)}px)`;
+                blobs[1].style.transform = `translate(-50%, -50%) translate(${(x * 0.5 + 50).toFixed(4)}px, ${(y + 30).toFixed(4)}px)`;
+            }
+        }
+
+        function handleGlowLeave(cardElement) {
+            const glowWrapper = cardElement.querySelector('.border-glow');
+            if (!glowWrapper) return;
+            glowWrapper.style.opacity = '0';
+            setTimeout(() => {
+                if (glowWrapper.style.opacity === '0') {
+                    glowWrapper.style.visibility = 'hidden';
+                }
+            }, 300);
+        }
+
+        let isStateless = true;
+        let isDualChat = false;
+        let isInspectorOpen = false;
+        let isAdvancedOpen = false;
+        let isDarkMode = false;
+        let activeTab = 'history';
+        let apiProvider = 'groq';
+        const expandedGroups = {};
+        let tokenHistoryLog = [];
+        
+        const accordionStates = {
+            export: false,
+            apikey: false,
+            sysprompt: false,
+            tokens: false,
+            genconfig: false,
+            safety: false,
+            curlexport: false,
+            payload: false
+        };
+
+        const chatContainerA = document.getElementById('chat-container-a');
+        const chatContainerB = document.getElementById('chat-container-b');
+        const paneB = document.getElementById('pane-b');
+        const dualToggle = document.getElementById('toggle-dual');
+        const dualLabel = document.getElementById('dual-label');
+        const userInput = document.getElementById('user-input');
+        const sendBtn = document.getElementById('send-btn');
+        const statelessToggle = document.getElementById('toggle-stateless');
+        const statelessLabel = document.getElementById('stateless-label');
+        const memoryBadge = document.getElementById('memory-badge');
+        const statusIndicator = document.getElementById('status-indicator');
+        const inspectorPanel = document.getElementById('inspector-panel');
+        const advancedPanel = document.getElementById('advanced-panel');
+        const inspectorList = document.getElementById('inspector-list');
+        const groupsList = document.getElementById('groups-list');
+        const profilesList = document.getElementById('profiles-list');
+        const includedCountBadge = document.getElementById('included-count-badge');
+        const inspectorSummaryText = document.getElementById('inspector-summary-text');
+        const payloadPreviewBox = document.getElementById('payload-preview-box');
+        const curlPreviewBox = document.getElementById('curl-preview-box');
+
+        let chatHistoryUI = [
+            { role: 'model', parts: [{ text: "User profiles and context groups are organized inside the Context panel." }], included: false, reasoning: "", groupId: 'group-default' }
+        ];
+
+        let chatHistoryUIB = [
+            { role: 'model', parts: [{ text: "Dual chat mode active. Compare side-by-side responses here." }], included: false, reasoning: "", groupId: 'group-default' }
+        ];
+
+        let contextGroups = [
+            { id: 'group-default', name: 'General Chat', enabled: true },
+            { id: 'group-personal', name: 'Personal & Hobbies', enabled: true },
+            { id: 'group-coding', name: 'Coding & Projects', enabled: true }
+        ];
+
+        let userProfiles = [
+            { id: 'prof-default', name: 'Professional Context', prompt: 'User is a senior software engineer working with JavaScript and Python.', enabled: true }
+        ];
+
+        function showNotification(text) {
+            const box = document.getElementById('notification-box');
+            document.getElementById('notification-text').innerText = text;
+            box.classList.remove('hidden');
+            setTimeout(() => {
+                box.classList.add('hidden');
+            }, 3000);
+        }
+
+        function toggleDarkMode() {
+            isDarkMode = !isDarkMode;
+            const html = document.documentElement;
+            const themeIcon = document.getElementById('theme-icon');
+            const themeLabel = document.getElementById('theme-label');
+            const header = document.getElementById('main-header');
+            const controlsBar = document.getElementById('controls-bar');
+
+            if (isDarkMode) {
+                html.classList.add('dark');
+                if (header) header.className = "bg-slate-900 border-b border-slate-800 px-4 py-3 flex flex-wrap justify-between items-center gap-3 shadow-sm z-10 shrink-0 transition-colors duration-200";
+                if (controlsBar) controlsBar.className = "flex flex-wrap items-center gap-2 bg-slate-800 p-1.5 rounded-xl text-xs transition-colors duration-200";
+                if (themeIcon) themeIcon.className = "fa-solid fa-sun text-amber-400 text-xs";
+                if (themeLabel) themeLabel.innerText = "Dark";
+                showNotification("Dark mode enabled.");
+            } else {
+                html.classList.remove('dark');
+                if (header) header.className = "bg-white border-b border-slate-200 px-4 py-3 flex flex-wrap justify-between items-center gap-3 shadow-sm z-10 shrink-0 transition-colors duration-200";
+                if (controlsBar) controlsBar.className = "flex flex-wrap items-center gap-2 bg-slate-100 p-1.5 rounded-xl text-xs transition-colors duration-200";
+                if (themeIcon) themeIcon.className = "fa-solid fa-moon text-indigo-600 text-xs";
+                if (themeLabel) themeLabel.innerText = "Light";
+                showNotification("Light mode enabled.");
+            }
+            renderAll();
+        }
+
+        function oneClickExportSession() {
+            const exportData = {
+                timestamp: new Date().toISOString(),
+                isStateless: isStateless,
+                systemPrompt: document.getElementById('system-prompt-input')?.value || "",
+                chatHistory: chatHistoryUI,
+                tokenHistory: tokenHistoryLog,
+                currentPayload: buildCurrentPayload()
+            };
+
+            const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(exportData, null, 2));
+            const downloadAnchor = document.createElement('a');
+            downloadAnchor.setAttribute("href", dataStr);
+            downloadAnchor.setAttribute("download", `stateless_ai_session_${Date.now()}.json`);
+            document.body.appendChild(downloadAnchor);
+            downloadAnchor.click();
+            downloadAnchor.remove();
+            showNotification("Session exported successfully as JSON.");
+        }
+
+        function syncModeChips() {
+            if (dualToggle) {
+                if (isDualChat) {
+                    dualToggle.setAttribute('data-active', 'true');
+                    dualToggle.setAttribute('aria-pressed', 'true');
+                } else {
+                    dualToggle.removeAttribute('data-active');
+                    dualToggle.setAttribute('aria-pressed', 'false');
+                }
+            }
+            if (dualLabel) {
+                dualLabel.innerText = isDualChat ? 'ON' : 'OFF';
+                if (isDualChat) dualLabel.setAttribute('data-active', 'true');
+                else dualLabel.removeAttribute('data-active');
+            }
+            if (statelessToggle) {
+                // Active = History ON (contextual). Inactive = Stateless.
+                if (!isStateless) {
+                    statelessToggle.setAttribute('data-active', 'true');
+                    statelessToggle.setAttribute('aria-pressed', 'true');
+                } else {
+                    statelessToggle.removeAttribute('data-active');
+                    statelessToggle.setAttribute('aria-pressed', 'false');
+                }
+            }
+            if (statelessLabel) {
+                statelessLabel.innerText = isStateless ? 'OFF' : 'ON';
+                if (!isStateless) statelessLabel.setAttribute('data-active', 'true');
+                else statelessLabel.removeAttribute('data-active');
+            }
+        }
+
+        function toggleDualChatMode() {
+            isDualChat = !isDualChat;
+            if (isDualChat) {
+                paneB.classList.remove('hidden');
+                showNotification("Dual chat mode enabled side-by-side.");
+            } else {
+                paneB.classList.add('hidden');
+                showNotification("Dual chat mode disabled.");
+            }
+            syncModeChips();
+            renderAll();
+        }
+
+        function toggleStatelessMode() {
+            isStateless = !isStateless;
+            if (isStateless) {
+                if (memoryBadge) {
+                    memoryBadge.innerText = "Stateless";
+                    memoryBadge.className = "ui-pill ui-pill-muted text-[10px]";
+                }
+                if (statusIndicator) statusIndicator.innerText = "Mode: Stateless (Single prompt isolation)";
+                chatHistoryUI.forEach(msg => msg.included = false);
+                chatHistoryUIB.forEach(msg => msg.included = false);
+            } else {
+                if (memoryBadge) {
+                    memoryBadge.innerText = "Contextual";
+                    memoryBadge.className = "ui-pill ui-pill-active text-[10px]";
+                }
+                if (statusIndicator) statusIndicator.innerText = "Mode: Contextual History Enabled";
+                chatHistoryUI.forEach(msg => msg.included = true);
+                chatHistoryUIB.forEach(msg => msg.included = true);
+            }
+            syncModeChips();
+            renderAll();
+        }
+
+        function toggleInspectorPanel() {
+            isInspectorOpen = !isInspectorOpen;
+            if (isInspectorOpen) {
+                inspectorPanel.classList.remove('hidden');
+            } else {
+                inspectorPanel.classList.add('hidden');
+            }
+        }
+
+        function openPanelTab(tabName) {
+            if (!isInspectorOpen) {
+                isInspectorOpen = true;
+                inspectorPanel.classList.remove('hidden');
+                switchTab(tabName);
+            } else if (activeTab === tabName) {
+                isInspectorOpen = false;
+                inspectorPanel.classList.add('hidden');
+            } else {
+                switchTab(tabName);
+            }
+        }
+
+        function toggleAdvancedPanel() {
+            openPanelTab('payload');
+        }
+
+        function switchTab(tabName) {
+            activeTab = tabName;
+            const tabs = ['history', 'groups', 'profiles', 'payload'];
+            tabs.forEach(t => {
+                const btn = document.getElementById(`tab-btn-${t}`);
+                const content = document.getElementById(`tab-content-${t}`);
+                if (btn) {
+                    btn.className = t === tabName
+                        ? "flex-1 py-1.5 px-1.5 text-[10px] font-medium rounded-lg bg-zinc-800 text-zinc-100 border border-zinc-700 shadow-sm transition flex items-center justify-center gap-1"
+                        : "flex-1 py-1.5 px-1.5 text-[10px] font-medium rounded-lg bg-zinc-900 text-zinc-400 hover:text-zinc-200 border border-zinc-800 transition flex items-center justify-center gap-1";
+                }
+                if (content) {
+                    if (t === tabName) content.classList.remove('hidden');
+                    else content.classList.add('hidden');
+                }
+            });
+            if (tabName === 'payload') updatePayloadPreview();
+        }
+
+        function toggleAccordion(key) {
+            accordionStates[key] = !accordionStates[key];
+            const body = document.getElementById(`${key}-accordion-body`);
+            const chevron = document.getElementById(`${key}-chevron`);
+            const card = document.getElementById(`card-${key}`);
+            
+            if (accordionStates[key]) {
+                body.classList.add('open');
+                if (card) card.classList.add('open');
+                if (chevron) chevron.classList.add('rotate-45');
+                if (key === 'payload' || key === 'curlexport' || key === 'genconfig' || key === 'safety') updatePayloadPreview();
+                if (key === 'tokens') renderTokenHistoryModule();
+            } else {
+                body.classList.remove('open');
+                if (card) card.classList.remove('open');
+                if (chevron) chevron.classList.remove('rotate-45');
+            }
+        }
+
+        function renderAll() {
+            renderChatUI();
+            renderInspectorList();
+            renderGroupsList();
+            renderProfilesList();
+            updatePayloadPreview();
+            renderTokenHistoryModule();
+        }
+
+        function toggleMessageInclusion(index) {
+            if (chatHistoryUI[index]) {
+                chatHistoryUI[index].included = !chatHistoryUI[index].included;
+                if (chatHistoryUIB[index]) chatHistoryUIB[index].included = chatHistoryUI[index].included;
+                renderAll();
+            }
+        }
+
+        function setAllInclusion(includeStatus) {
+            chatHistoryUI.forEach(msg => msg.included = includeStatus);
+            chatHistoryUIB.forEach(msg => msg.included = includeStatus);
+            renderAll();
+        }
+
+        function moveMessage(index, direction) {
+            const targetIndex = index + direction;
+            if (targetIndex < 0 || targetIndex >= chatHistoryUI.length) return;
+            
+            let temp = chatHistoryUI[index];
+            chatHistoryUI[index] = chatHistoryUI[targetIndex];
+            chatHistoryUI[targetIndex] = temp;
+
+            if (chatHistoryUIB.length === chatHistoryUI.length) {
+                let tempB = chatHistoryUIB[index];
+                chatHistoryUIB[index] = chatHistoryUIB[targetIndex];
+                chatHistoryUIB[targetIndex] = tempB;
+            }
+
+            renderAll();
+        }
+
+        function createContextGroup() {
+            const input = document.getElementById('new-group-name');
+            const name = input.value.trim();
+            if (!name) return;
+
+            const newId = 'group-' + Date.now();
+            contextGroups.push({ id: newId, name: name, enabled: true });
+            input.value = '';
+            renderAll();
+            showNotification(`Created group "${name}"`);
+        }
+
+        function toggleGroup(groupId) {
+            const group = contextGroups.find(g => g.id === groupId);
+            if (group) {
+                group.enabled = !group.enabled;
+                chatHistoryUI.forEach(msg => {
+                    if (msg.groupId === groupId) msg.included = group.enabled;
+                });
+                chatHistoryUIB.forEach(msg => {
+                    if (msg.groupId === groupId) msg.included = group.enabled;
+                });
+                renderAll();
+            }
+        }
+
+        function assignMessageToGroup(msgIndex, groupId) {
+            const gId = groupId === 'none' ? null : groupId;
+            if (chatHistoryUI[msgIndex]) chatHistoryUI[msgIndex].groupId = gId;
+            if (chatHistoryUIB[msgIndex]) chatHistoryUIB[msgIndex].groupId = gId;
+            renderAll();
+        }
+
+        function createUserProfile() {
+            const nameInput = document.getElementById('new-profile-name');
+            const promptInput = document.getElementById('new-profile-prompt');
+            const name = nameInput.value.trim();
+            const prompt = promptInput.value.trim();
+            if (!name || !prompt) return;
+
+            const newId = 'prof-' + Date.now();
+            userProfiles.push({ id: newId, name, prompt, enabled: true });
+            nameInput.value = '';
+            promptInput.value = '';
+            renderAll();
+            showNotification(`Added profile block "${name}"`);
+        }
+
+        function toggleProfile(profileId) {
+            const prof = userProfiles.find(p => p.id === profileId);
+            if (prof) {
+                prof.enabled = !prof.enabled;
+                renderAll();
+            }
+        }
+
+        function resetSystemPrompt() {
+            document.getElementById('system-prompt-enabled').checked = true;
+            document.getElementById('system-prompt-input').value = "You are a helpful AI assistant.";
+            showNotification('System prompt reset.');
+            updatePayloadPreview();
+        }
+
+        function setApiProvider(provider) {
+            apiProvider = 'groq';
+            const groqBtn = document.getElementById('provider-groq-btn');
+            const groqFields = document.getElementById('groq-config-fields');
+
+            if (groqBtn) groqBtn.setAttribute('data-active', 'true');
+            if (groqFields) groqFields.classList.remove('hidden');
+            showNotification('Using Groq API.');
+            updatePayloadPreview();
+        }
+
+        function buildGroqPayload(overrideMessages = null) {
+            const sysEnabled = document.getElementById('system-prompt-enabled');
+            const sysInput = document.getElementById('system-prompt-input');
+            let systemTraits = ["You are a helpful and capable AI assistant. Maintain accuracy, clarity, and helpfulness."];
+
+            userProfiles.forEach(p => {
+                if (p.enabled && p.prompt) systemTraits.push(`[Context: ${p.name}] ${p.prompt}`);
+            });
+
+            if (sysEnabled && sysEnabled.checked && sysInput && sysInput.value.trim()) {
+                systemTraits.push(sysInput.value.trim());
+            }
+
+            const model = document.getElementById('groq-model-select')?.value || 'openai/gpt-oss-20b';
+            const temp = parseFloat(document.getElementById('param-temp')?.value || 1.0);
+            const topP = parseFloat(document.getElementById('param-topp')?.value || 0.95);
+            const maxTokens = parseInt(document.getElementById('param-maxtokens')?.value || 2048);
+
+            let messages = [{ role: 'system', content: systemTraits.join(" ") }];
+
+            if (overrideMessages) {
+                messages = messages.concat(overrideMessages);
+            } else {
+                const currentDraftText = userInput ? userInput.value.trim() : "";
+                if (isStateless) {
+                    messages.push({ role: 'user', content: currentDraftText || "[Your message here...]" });
+                } else {
+                    chatHistoryUI
+                        .filter(msg => msg.included)
+                        .forEach(msg => {
+                            messages.push({
+                                role: msg.role === 'model' ? 'assistant' : 'user',
+                                content: msg.parts[0].text
+                            });
+                        });
+                    if (currentDraftText) {
+                        messages.push({ role: 'user', content: currentDraftText });
+                    }
+                }
+            }
+
+            return {
+                model: model,
+                messages: messages,
+                temperature: temp,
+                top_p: topP,
+                max_tokens: maxTokens
+            };
+        }
+
+        function buildCurrentPayload() {
+            let systemTraits = [];
+            const hiddenCoreInstruction = "You are a helpful and capable AI assistant. Maintain accuracy, clarity, and helpfulness.";
+            systemTraits.push(hiddenCoreInstruction);
+
+            userProfiles.forEach(p => {
+                if (p.enabled && p.prompt) systemTraits.push(`[Context: ${p.name}] ${p.prompt}`);
+            });
+
+            const payload = {};
+            const sysEnabled = document.getElementById('system-prompt-enabled');
+            const sysInput = document.getElementById('system-prompt-input');
+
+            let combinedSystemText = systemTraits.join(" ");
+
+            if (sysEnabled && sysEnabled.checked && sysInput && sysInput.value.trim()) {
+                combinedSystemText += " " + sysInput.value.trim();
+            }
+
+            payload.systemInstruction = { parts: [{ text: combinedSystemText }] };
+
+            const temp = parseFloat(document.getElementById('param-temp')?.value || 1.0);
+            const topP = parseFloat(document.getElementById('param-topp')?.value || 0.95);
+            const topK = parseInt(document.getElementById('param-topk')?.value || 40);
+            const maxTokens = parseInt(document.getElementById('param-maxtokens')?.value || 2048);
+
+            payload.generationConfig = {
+                temperature: temp,
+                topP: topP,
+                topK: topK,
+                maxOutputTokens: maxTokens
+            };
+
+            const safetyHate = document.getElementById('safety-hate')?.value || "BLOCK_MEDIUM_AND_ABOVE";
+            const safetyHarassment = document.getElementById('safety-harassment')?.value || "BLOCK_MEDIUM_AND_ABOVE";
+            const safetyDangerous = document.getElementById('safety-dangerous')?.value || "BLOCK_MEDIUM_AND_ABOVE";
+
+            payload.safetySettings = [
+                { category: "HARM_CATEGORY_HATE_SPEECH", threshold: safetyHate },
+                { category: "HARM_CATEGORY_HARASSMENT", threshold: safetyHarassment },
+                { category: "HARM_CATEGORY_DANGEROUS_CONTENT", threshold: safetyDangerous }
+            ];
+
+            let payloadContents = [];
+            const currentDraftText = userInput ? userInput.value.trim() : "";
+
+            if (isStateless) {
+                payloadContents = [{ role: 'user', parts: [{ text: currentDraftText || "[Your message here...]" }] }];
+            } else {
+                payloadContents = chatHistoryUI
+                    .filter(msg => msg.included)
+                    .map(msg => ({ role: msg.role, parts: msg.parts }));
+                
+                if (currentDraftText) {
+                    payloadContents.push({ role: 'user', parts: [{ text: currentDraftText }] });
+                }
+                
+                if (payloadContents.length === 0) {
+                    payloadContents = [{ role: 'user', parts: [{ text: currentDraftText || "[Your message here...]" }] }];
+                }
+            }
+
+            payload.contents = payloadContents;
+            return payload;
+        }
+
+        function estimateTokenCount(payload) {
+            let totalChars = 0;
+            if (payload.systemInstruction?.parts) {
+                payload.systemInstruction.parts.forEach(p => totalChars += (p.text || "").length);
+            }
+            if (payload.contents) {
+                payload.contents.forEach(c => {
+                    if (c.parts) {
+                        c.parts.forEach(p => totalChars += (p.text || "").length);
+                    }
+                });
+            }
+            return Math.ceil(totalChars / 4);
+        }
+
+        function calculateTotalHistoricalTokens() {
+            return tokenHistoryLog.reduce((acc, log) => acc + log.tokens, 0);
+        }
+
+        function recordTokenUsage(type, description, tokens) {
+            const timestamp = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+            tokenHistoryLog.push({
+                id: Date.now(),
+                time: timestamp,
+                type: type,
+                description: description,
+                tokens: tokens
+            });
+            renderTokenHistoryModule();
+        }
+
+        function renderTokenHistoryModule() {
+            const list = document.getElementById('tokens-module-list');
+            const panelBadge = document.getElementById('panel-total-tokens-badge');
+            const totalDisplay = document.getElementById('tokens-module-total');
+            const totalTokens = calculateTotalHistoricalTokens();
+
+            if (panelBadge) panelBadge.innerText = `${totalTokens.toLocaleString()} tok`;
+            if (totalDisplay) totalDisplay.innerText = `${totalTokens.toLocaleString()} tokens`;
+
+            if (!list) return;
+            list.innerHTML = '';
+
+            if (tokenHistoryLog.length === 0) {
+                list.innerHTML = `<div class="text-center text-slate-400 py-4 text-[11px]">No token events logged yet.</div>`;
+            } else {
+                tokenHistoryLog.slice().reverse().forEach(log => {
+                    const isPrompt = log.type.includes('Prompt');
+                    const item = document.createElement('div');
+                    item.className = "flex items-center justify-between p-2 rounded-lg border border-slate-100 dark:border-slate-800 bg-slate-50 dark:bg-slate-800 text-[11px]";
+                    item.innerHTML = `
+                        <div class="flex items-center gap-1.5 overflow-hidden pr-1">
+                            <span class="w-1.5 h-1.5 rounded-full shrink-0 ${isPrompt ? 'bg-indigo-500' : 'bg-emerald-500'}"></span>
+                            <div class="truncate">
+                                <div class="font-semibold text-slate-700 dark:text-slate-300 text-[10px] leading-tight truncate">${escapeHtml(log.type)}</div>
+                                <div class="text-[9px] text-slate-400 font-mono leading-tight truncate">${escapeHtml(log.description)}</div>
+                            </div>
+                        </div>
+                        <span class="font-mono font-bold text-[10px] shrink-0 ${isPrompt ? 'text-indigo-600 dark:text-indigo-400' : 'text-emerald-600 dark:text-emerald-400'}">+${log.tokens.toLocaleString()}</span>
+                    `;
+                    list.appendChild(item);
+                });
+            }
+        }
+
+        function clearTokenHistory() {
+            tokenHistoryLog = [];
+            renderTokenHistoryModule();
+            showNotification('Token log cleared.');
+        }
+
+        function updatePayloadPreview() {
+            const payload = buildGroqPayload();
+            if (payloadPreviewBox) payloadPreviewBox.innerText = JSON.stringify(payload, null, 2);
+
+            if (curlPreviewBox) {
+                const curlCmd = `curl "/api/chat" \\
+  -H "Content-Type: application/json" \\
+  -d '${JSON.stringify(payload, null, 2)}'`;
+                curlPreviewBox.innerText = curlCmd;
+            }
+
+            const promptTokens = estimateTokenCount(payload);
+            const payloadTokenBadge = document.getElementById('payload-token-badge');
+            if (payloadTokenBadge) payloadTokenBadge.innerText = `~${promptTokens.toLocaleString()} tok`;
+        }
+
+        function copyPayloadToClipboard() {
+            const text = payloadPreviewBox.innerText;
+            document.execCommand('copy');
+            showNotification('Payload JSON copied to clipboard.');
+        }
+
+        function copyCurlToClipboard() {
+            const text = curlPreviewBox.innerText;
+            document.execCommand('copy');
+            showNotification('cURL command copied to clipboard.');
+        }
+
+        function renderChatUI() {
+            if (!chatContainerA || !chatContainerB) return;
+            chatContainerA.innerHTML = '';
+            chatContainerB.innerHTML = '';
+            
+            let includedCount = 0;
+
+            chatHistoryUI.forEach((msg, idx) => {
+                if (msg.included) includedCount++;
+
+                const isModel = msg.role === 'model';
+                const div = document.createElement('div');
+                div.className = "flex items-start gap-2.5";
+
+                const iconBg = isModel ? "bg-zinc-800 text-[#f5f5f5] border border-[#ffffff14]" : "bg-zinc-700 text-[#f5f5f5]";
+                const iconClass = isModel ? "fa-robot" : "fa-user";
+                const senderName = isModel ? "Assistant A" : "You";
+
+                let reasoningHtml = "";
+                if (isModel && msg.reasoning) {
+                    reasoningHtml = `
+                        <details class="group mt-2 border border-[#ffffff14] rounded-lg bg-[#0d0d0d] text-xs">
+                            <summary class="cursor-pointer px-3 py-1.5 font-medium text-sky-400 flex items-center gap-1.5 select-none">
+                                <i class="fa-solid fa-brain text-[10px]"></i> View Model Reasoning
+                            </summary>
+                            <div class="px-3 pb-2 pt-1 text-[#a6a6a6] font-mono text-[11px] whitespace-pre-wrap border-t border-[#ffffff14]">
+                                ${escapeHtml(msg.reasoning)}
+                            </div>
+                        </details>
+                    `;
+                }
+
+                const inclusionBtnStyle = msg.included ? "bg-emerald-950/80 text-emerald-400 border border-emerald-500/30" : "bg-[#ffffff0d] text-[#868686] border border-[#ffffff14]";
+                const inclusionIcon = msg.included ? "fa-check" : "fa-ban";
+                const inclusionText = msg.included ? "Included" : "Excluded";
+
+                div.innerHTML = `
+                    <div class="${iconBg} rounded-full w-7 h-7 flex items-center justify-center flex-shrink-0 shadow">
+                        <i class="fa-solid ${iconClass} text-xs"></i>
+                    </div>
+                    <div class="max-w-[88%] space-y-2 text-[#f5f5f5]">
+                        <div class="flex justify-between items-center gap-3">
+                            <p class="font-semibold text-xs text-sky-400">${senderName}</p>
+                            <button onclick="toggleMessageInclusion(${idx})" title="Toggle inclusion" class="text-[10px] ${inclusionBtnStyle} px-2.5 py-0.5 rounded-full font-medium flex items-center gap-1 hover:opacity-85 transition">
+                                <i class="fa-solid ${inclusionIcon}"></i> <span>${inclusionText}</span>
+                            </button>
+                        </div>
+                        <p class="text-xs sm:text-sm text-[#a6a6a6] whitespace-pre-wrap">${escapeHtml(msg.parts[0].text)}</p>
+                        ${reasoningHtml}
+                    </div>
+                `;
+                chatContainerA.appendChild(div);
+            });
+
+            chatHistoryUIB.forEach((msg, idx) => {
+                const isModel = msg.role === 'model';
+                const div = document.createElement('div');
+                div.className = "flex items-start gap-2.5";
+
+                const iconBg = isModel ? "bg-zinc-800 text-[#f5f5f5] border border-[#ffffff14]" : "bg-zinc-700 text-[#f5f5f5]";
+                const iconClass = isModel ? "fa-robot" : "fa-user";
+                const senderName = isModel ? "Assistant B" : "You";
+
+                let reasoningHtml = "";
+                if (isModel && msg.reasoning) {
+                    reasoningHtml = `
+                        <details class="group mt-2 border border-[#ffffff14] rounded-lg bg-[#0d0d0d] text-xs">
+                            <summary class="cursor-pointer px-3 py-1.5 font-medium text-emerald-400 flex items-center gap-1.5 select-none">
+                                <i class="fa-solid fa-brain text-[10px]"></i> View Model Reasoning
+                            </summary>
+                            <div class="px-3 pb-2 pt-1 text-[#a6a6a6] font-mono text-[11px] whitespace-pre-wrap border-t border-[#ffffff14]">
+                                ${escapeHtml(msg.reasoning)}
+                            </div>
+                        </details>
+                    `;
+                }
+
+                div.innerHTML = `
+                    <div class="${iconBg} rounded-full w-7 h-7 flex items-center justify-center flex-shrink-0 shadow">
+                        <i class="fa-solid ${iconClass} text-xs"></i>
+                    </div>
+                    <div class="max-w-[88%] space-y-2 text-[#f5f5f5]">
+                        <div class="flex justify-between items-center gap-3">
+                            <p class="font-semibold text-xs text-emerald-400">${senderName}</p>
+                        </div>
+                        <p class="text-xs sm:text-sm text-[#a6a6a6] whitespace-pre-wrap">${escapeHtml(msg.parts[0].text)}</p>
+                        ${reasoningHtml}
+                    </div>
+                `;
+                chatContainerB.appendChild(div);
+            });
+
+            if (includedCountBadge) includedCountBadge.innerText = `${includedCount}/${chatHistoryUI.length}`;
+            if (inspectorSummaryText) inspectorSummaryText.innerText = `${includedCount} of ${chatHistoryUI.length} included`;
+            
+            chatContainerA.scrollTop = chatContainerA.scrollHeight;
+            chatContainerB.scrollTop = chatContainerB.scrollHeight;
+        }
+
+        function renderInspectorList() {
+            if (!inspectorList) return;
+            inspectorList.innerHTML = '';
+
+            chatHistoryUI.forEach((msg, idx) => {
+                const isModel = msg.role === 'model';
+                const snippet = msg.parts[0].text.length > 55 ? msg.parts[0].text.substring(0, 55) + '...' : msg.parts[0].text;
+                
+                const card = document.createElement('div');
+                card.className = `accordion-card border border-zinc-800 rounded-xl overflow-hidden bg-[#1c1c20] shadow-md transition-all duration-300 ${msg.included ? '' : 'opacity-70'}`;
+
+                let groupOptionsHtml = `<option value="none">-- No Group --</option>`;
+                contextGroups.forEach(g => {
+                    const sel = msg.groupId === g.id ? 'selected' : '';
+                    groupOptionsHtml += `<option value="${g.id}" ${sel}>${escapeHtml(g.name)}</option>`;
+                });
+
+                card.innerHTML = `
+                    <div class="glass-black-header py-1.5 px-2.5 flex justify-between items-center text-[11px]">
+                        <span class="flex items-center gap-1.5 text-zinc-200">
+                            <div class="w-4 h-4 rounded-full bg-zinc-800/80 flex items-center justify-center ${isModel ? 'text-sky-400' : 'text-zinc-300'} text-[9px]">
+                                <i class="fa-solid ${isModel ? 'fa-robot' : 'fa-user'}"></i>
+                            </div>
+                            <span class="font-medium uppercase tracking-wider text-[10px]">#${idx + 1} (${msg.role})</span>
+                        </span>
+                        <div class="tw-chips">
+                            <button type="button" onclick="moveMessage(${idx}, -1)" title="Move Up" class="tw-chip !h-6 !w-6 !p-0"><i class="fa-solid fa-arrow-up text-[10px]"></i></button>
+                            <button type="button" onclick="moveMessage(${idx}, 1)" title="Move Down" class="tw-chip !h-6 !w-6 !p-0"><i class="fa-solid fa-arrow-down text-[10px]"></i></button>
+                            <button type="button" onclick="toggleMessageInclusion(${idx})" class="tw-chip !h-6 !px-2 !text-[10px]" ${msg.included ? 'data-active="true"' : ''}>
+                                ${msg.included ? 'Included' : 'Excluded'}
+                            </button>
+                        </div>
+                    </div>
+                    <div class="bg-[#18181b] border-t border-zinc-800/80 p-2.5 space-y-2">
+                        <p class="text-[11px] text-zinc-300 font-mono leading-relaxed">${escapeHtml(snippet)}</p>
+                        <div class="flex items-center justify-between pt-1.5 border-t border-zinc-800 text-[10px]">
+                            <span class="text-zinc-500">Group</span>
+                            <select onchange="assignMessageToGroup(${idx}, this.value)" class="bg-[#121214] border border-zinc-800 rounded-lg px-2 py-1 text-[10px] text-zinc-200 focus:outline-none focus:border-zinc-600">
+                                ${groupOptionsHtml}
+                            </select>
+                        </div>
+                    </div>
+                `;
+                inspectorList.appendChild(card);
+            });
+        }
+
+        function renderGroupsList() {
+            if (!groupsList) return;
+            groupsList.innerHTML = '';
+
+            contextGroups.forEach(g => {
+                const groupMessages = chatHistoryUI.filter(msg => msg.groupId === g.id);
+                const isExpanded = !!expandedGroups[g.id];
+                
+                const div = document.createElement('div');
+                div.className = `accordion-card border border-zinc-800 rounded-xl overflow-hidden bg-[#1c1c20] shadow-md transition-all duration-300 ${isExpanded ? 'open' : ''}`;
+                
+                let messagesHtml = groupMessages.length === 0 
+                    ? `<p class="text-[10px] text-zinc-500 italic">No messages assigned to this group yet.</p>`
+                    : groupMessages.map((m) => {
+                        const snippet = m.parts[0].text.length > 35 ? m.parts[0].text.substring(0, 35) + '...' : m.parts[0].text;
+                        return `<div class="flex items-center justify-between text-[10px] bg-[#121214] px-2 py-1.5 rounded-lg border border-zinc-800">
+                            <span class="font-mono text-zinc-300 truncate pr-2">${m.role}: ${escapeHtml(snippet)}</span>
+                            <span class="ui-pill ${m.included ? 'ui-pill-active' : 'ui-pill-muted'} !text-[9px]">${m.included ? 'Included' : 'Excluded'}</span>
+                        </div>`;
+                    }).join('');
+
+                div.innerHTML = `
+                    <div class="glass-black-header py-1.5 px-2.5 text-[11px] font-medium flex justify-between items-center cursor-pointer" onclick="toggleGroupExpand('${g.id}')">
+                        <span class="flex items-center gap-1.5 text-zinc-200 relative z-10">
+                            <div class="w-4 h-4 rounded-full bg-zinc-800/80 flex items-center justify-center text-zinc-300 text-[9px]">
+                                <i class="fa-solid fa-boxes-stacked"></i>
+                            </div>
+                            ${escapeHtml(g.name)}
+                            <span class="ui-pill !text-[9px] font-mono">(${groupMessages.length})</span>
+                        </span>
+                        <div class="flex items-center gap-1.5 relative z-10">
+                            <button type="button" onclick="event.stopPropagation(); toggleGroup('${g.id}')" class="tw-chip !h-6 !px-2 !text-[10px]" ${g.enabled ? 'data-active="true"' : ''}>
+                                ${g.enabled ? 'Enabled' : 'Disabled'}
+                            </button>
+                            <i class="fa-solid ${isExpanded ? 'fa-minus' : 'fa-plus'} text-[10px] text-zinc-400"></i>
+                        </div>
+                    </div>
+                    <div id="group-details-${g.id}" class="${isExpanded ? 'bg-[#18181b] border-t border-zinc-800/80 p-3 space-y-1.5' : 'hidden'}">
+                        ${messagesHtml}
+                    </div>
+                `;
+                groupsList.appendChild(div);
+            });
+        }
+
+        function toggleGroupExpand(groupId) {
+            expandedGroups[groupId] = !expandedGroups[groupId];
+            renderGroupsList();
+        }
+
+        function renderProfilesList() {
+            if (!profilesList) return;
+            profilesList.innerHTML = '';
+
+            userProfiles.forEach(p => {
+                const div = document.createElement('div');
+                div.className = `accordion-card border border-zinc-800 rounded-xl overflow-hidden bg-[#1c1c20] shadow-md transition-all duration-300 ${p.enabled ? '' : 'opacity-70'}`;
+                div.innerHTML = `
+                    <div class="glass-black-header py-1.5 px-2.5 flex justify-between items-center text-[11px]">
+                        <span class="flex items-center gap-1.5 text-zinc-200">
+                            <div class="w-4 h-4 rounded-full bg-zinc-800/80 flex items-center justify-center text-zinc-300 text-[9px]">
+                                <i class="fa-solid fa-id-card"></i>
+                            </div>
+                            <span class="font-medium">${escapeHtml(p.name)}</span>
+                        </span>
+                        <button type="button" onclick="toggleProfile('${p.id}')" class="tw-chip !h-6 !px-2 !text-[10px]" ${p.enabled ? 'data-active="true"' : ''}>
+                            ${p.enabled ? 'Included' : 'Excluded'}
+                        </button>
+                    </div>
+                    <div class="bg-[#18181b] border-t border-zinc-800/80 p-2.5">
+                        <p class="text-[11px] text-zinc-400 font-mono leading-relaxed">${escapeHtml(p.prompt)}</p>
+                    </div>
+                `;
+                profilesList.appendChild(div);
+            });
+        }
+
+        function appendMessage(role, text, reasoning = "") {
+            const newItem = {
+                role: role,
+                parts: [{ text: text }],
+                included: isStateless ? false : true,
+                reasoning: reasoning,
+                groupId: 'group-default'
+            };
+            chatHistoryUI.push(newItem);
+            
+            if (isDualChat) {
+                chatHistoryUIB.push(JSON.parse(JSON.stringify(newItem)));
+            }
+            renderAll();
+        }
+
+        function appendLoadingIndicator() {
+            const loaderDivA = document.createElement('div');
+            loaderDivA.id = "loading-indicator-a";
+            loaderDivA.className = "flex items-start gap-2.5";
+            loaderDivA.innerHTML = `
+                <div class="bg-zinc-800 text-[#f5f5f5] border border-[#ffffff14] rounded-full w-7 h-7 flex items-center justify-center flex-shrink-0 shadow animate-pulse">
+                    <i class="fa-solid fa-robot text-xs"></i>
+                </div>
+                <div class="bg-[#121214] border border-[#ffffff14] p-3.5 rounded-2xl rounded-tl-sm shadow-sm">
+                    <p class="text-xs text-[#a6a6a6] flex items-center gap-2">
+                        <i class="fa-solid fa-spinner animate-spin"></i> Generating...
+                    </p>
+                </div>
+            `;
+            chatContainerA.appendChild(loaderDivA);
+
+            if (isDualChat) {
+                const loaderDivB = document.createElement('div');
+                loaderDivB.id = "loading-indicator-b";
+                loaderDivB.className = "flex items-start gap-2.5";
+                loaderDivB.innerHTML = `
+                    <div class="bg-zinc-800 text-[#f5f5f5] border border-[#ffffff14] rounded-full w-7 h-7 flex items-center justify-center flex-shrink-0 shadow animate-pulse">
+                        <i class="fa-solid fa-robot text-xs"></i>
+                    </div>
+                    <div class="bg-[#121214] border border-[#ffffff14] p-3.5 rounded-2xl rounded-tl-sm shadow-sm">
+                        <p class="text-xs text-[#a6a6a6] flex items-center gap-2">
+                            <i class="fa-solid fa-spinner animate-spin"></i> Generating...
+                        </p>
+                    </div>
+                `;
+                chatContainerB.appendChild(loaderDivB);
+            }
+            chatContainerA.scrollTop = chatContainerA.scrollHeight;
+            if (isDualChat) chatContainerB.scrollTop = chatContainerB.scrollHeight;
+        }
+
+        function removeLoadingIndicator() {
+            const loaderA = document.getElementById('loading-indicator-a');
+            if (loaderA) loaderA.remove();
+            const loaderB = document.getElementById('loading-indicator-b');
+            if (loaderB) loaderB.remove();
+        }
+
+        function clearChat() {
+            chatHistoryUI = [];
+            chatHistoryUIB = [];
+            tokenHistoryLog = [];
+            renderAll();
+            showNotification('Chat and token history cleared.');
+        }
+
+        function escapeHtml(str) {
+            return str.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#039;");
+        }
+
+        async function handleSendMessage(e) {
+            e.preventDefault();
+            const text = userInput.value.trim();
+            if (!text) return;
+
+            userInput.value = '';
+            appendMessage('user', text);
+            appendLoadingIndicator();
+            sendBtn.disabled = true;
+
+            const currentPayload = buildCurrentPayload();
+            const promptTokens = estimateTokenCount(currentPayload);
+            recordTokenUsage('Prompt (Outgoing)', `User query: "${text.substring(0, 30)}${text.length > 30 ? '...' : ''}"`, promptTokens);
+
+            try {
+                const groqPayload = buildGroqPayload(
+                    isStateless ? [{ role: 'user', content: text }] : null
+                );
+                const groqUrl = '/api/chat';
+
+                let promiseA = fetch(groqUrl, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify(groqPayload)
+                }).then(res => res.json());
+
+                let promiseB = null;
+                if (isDualChat) {
+                    let groqPayloadB = JSON.parse(JSON.stringify(groqPayload));
+                    const modelBSelect = document.getElementById('model-b-select').value;
+                    if (modelBSelect === 'creative') {
+                        groqPayloadB.messages[0].content += " Provide your response with high creativity and alternative wording.";
+                    }
+                    promiseB = fetch(groqUrl, {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json'
+                        },
+                        body: JSON.stringify(groqPayloadB)
+                    }).then(res => res.json());
+                }
+
+                let dataA = await promiseA;
+                let dataB = promiseB ? await promiseB : null;
+                removeLoadingIndicator();
+
+                if (dataA?.error) {
+                    chatHistoryUI.push({
+                        role: 'model',
+                        parts: [{ text: 'Groq API Error: ' + (dataA.error.message || JSON.stringify(dataA.error)) }],
+                        included: false,
+                        reasoning: '',
+                        groupId: 'group-default'
+                    });
+                } else if (dataA?.choices?.[0]?.message?.content) {
+                    const reply = dataA.choices[0].message.content;
+                    chatHistoryUI.push({
+                        role: 'model',
+                        parts: [{ text: reply }],
+                        included: isStateless ? false : true,
+                        reasoning: '',
+                        groupId: 'group-default'
+                    });
+                    const responseTokens = dataA.usage?.completion_tokens || Math.ceil(reply.length / 4);
+                    recordTokenUsage('Response A (Groq)', `Assistant A reply (${reply.length} chars)`, responseTokens);
+                } else {
+                    chatHistoryUI.push({
+                        role: 'model',
+                        parts: [{ text: 'Received empty response from Groq.' }],
+                        included: false,
+                        reasoning: '',
+                        groupId: 'group-default'
+                    });
+                }
+
+                if (isDualChat && dataB?.choices?.[0]?.message?.content) {
+                    const replyB = dataB.choices[0].message.content;
+                    chatHistoryUIB.push({
+                        role: 'model',
+                        parts: [{ text: replyB }],
+                        included: isStateless ? false : true,
+                        reasoning: '',
+                        groupId: 'group-default'
+                    });
+                    const responseTokensB = dataB.usage?.completion_tokens || Math.ceil(replyB.length / 4);
+                    recordTokenUsage('Response B (Groq)', `Assistant B reply (${replyB.length} chars)`, responseTokensB);
+                }
+
+                renderAll();
+
+            } catch (error) {
+                removeLoadingIndicator();
+                appendMessage('model', 'Error communicating with AI: ' + error.message);
+            } finally {
+                sendBtn.disabled = false;
+                userInput.focus();
+                updatePayloadPreview();
+            }
+        }
+
+        syncModeChips();
+        renderAll();
+
+        // Drag-and-drop reordering for Payload accordion tabs
+        (function initPayloadAccordionDrag() {
+            const container = document.getElementById('tab-content-payload');
+            if (!container) return;
+            let draggedCard = null;
+
+            container.addEventListener('dragstart', (e) => {
+                const card = e.target.closest('.accordion-card');
+                if (!card) return;
+                draggedCard = card;
+                card.classList.add('opacity-50');
+                e.dataTransfer.effectAllowed = 'move';
+            });
+
+            container.addEventListener('dragend', () => {
+                if (draggedCard) {
+                    draggedCard.classList.remove('opacity-50');
+                    draggedCard = null;
+                }
+            });
+
+            container.addEventListener('dragover', (e) => {
+                e.preventDefault();
+                if (!draggedCard) return;
+                const afterElement = [...container.querySelectorAll('.accordion-card:not(.opacity-50)')]
+                    .reduce((closest, child) => {
+                        const box = child.getBoundingClientRect();
+                        const offset = e.clientY - box.top - box.height / 2;
+                        if (offset < 0 && offset > closest.offset) {
+                            return { offset, element: child };
+                        }
+                        return closest;
+                    }, { offset: Number.NEGATIVE_INFINITY }).element;
+
+                if (!afterElement) {
+                    container.appendChild(draggedCard);
+                } else {
+                    container.insertBefore(draggedCard, afterElement);
+                }
+            });
+        })();
+    </script>
+</body>
+</html>

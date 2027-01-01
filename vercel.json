@@ -1,0 +1,8 @@
+{
+  "rewrites": [
+    {
+      "source": "/",
+      "destination": "/draggable_payload_accordion_tabs (1).html"
+    }
+  ]
+}
