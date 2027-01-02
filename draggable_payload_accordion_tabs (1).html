@@ -470,6 +470,23 @@
                 </div>
             </div>
 
+            <section id="code-preview-panel" class="hidden absolute inset-x-3 top-12 bottom-24 z-40 flex flex-col rounded-2xl border border-zinc-700 bg-[#121214] shadow-2xl overflow-hidden">
+                <div class="flex items-center justify-between gap-3 px-3 py-2 border-b border-zinc-800 shrink-0">
+                    <div class="flex items-center gap-2 min-w-0">
+                        <i class="fa-solid fa-window-maximize text-sky-400 text-xs"></i>
+                        <span class="text-xs font-medium text-zinc-200">Web App Preview</span>
+                    </div>
+                    <div class="flex items-center gap-1.5">
+                        <button type="button" onclick="copyPreviewCode()" class="tw-chip !h-7 !px-2 !text-[10px]">Copy</button>
+                        <button type="button" onclick="downloadPreviewCode()" class="tw-chip !h-7 !px-2 !text-[10px]">Download</button>
+                        <button type="button" onclick="closeCodePreview()" class="tw-chip !h-7 !w-7 !p-0 justify-center" title="Close preview" aria-label="Close preview">
+                            <i class="fa-solid fa-xmark text-xs"></i>
+                        </button>
+                    </div>
+                </div>
+                <iframe id="code-preview-frame" title="Web app preview" sandbox="allow-scripts allow-modals" class="flex-1 w-full bg-white border-0"></iframe>
+            </section>
+
             <!-- Chat Input Form -->
             <div class="shrink-0 px-4 sm:px-6 pb-4 pt-1">
                 <form id="chat-form" onsubmit="handleSendMessage(event)" class="flex items-center gap-2 bg-[#121214] border border-[#ffffff14] p-2 rounded-2xl shadow-lg">
@@ -910,9 +927,12 @@
         const inspectorSummaryText = document.getElementById('inspector-summary-text');
         const payloadPreviewBox = document.getElementById('payload-preview-box');
         const curlPreviewBox = document.getElementById('curl-preview-box');
+        const codePreviewPanel = document.getElementById('code-preview-panel');
+        const codePreviewFrame = document.getElementById('code-preview-frame');
         const readAloudToggle = document.getElementById('toggle-read-aloud');
         const readAloudLabel = document.getElementById('read-aloud-label');
         const inspectorResizer = document.getElementById('inspector-resizer');
+        let currentPreviewCode = '';
 
         let chatHistoryUI = [
             { role: 'model', parts: [{ text: "User profiles and context groups are organized inside the Context panel." }], included: false, reasoning: "", groupId: 'group-default' }
@@ -1097,6 +1117,80 @@
             }
             window.speechSynthesis.cancel();
             window.speechSynthesis.speak(new SpeechSynthesisUtterance(text));
+        }
+
+        function extractPreviewCode(text) {
+            const blocks = [...text.matchAll(/```(?:html|htm)?\s*\n([\s\S]*?)```/gi)];
+            const htmlBlock = blocks.find(match => /<!doctype html|<html[\s>]|<body[\s>]/i.test(match[1]));
+            if (htmlBlock) return htmlBlock[1].trim();
+
+            const cssBlocks = [...text.matchAll(/```css\s*\n([\s\S]*?)```/gi)].map(match => match[1].trim());
+            const jsBlocks = [...text.matchAll(/```(?:javascript|js)\s*\n([\s\S]*?)```/gi)].map(match => match[1].trim());
+            const genericBlocks = [...text.matchAll(/```\s*\n([\s\S]*?)```/gi)]
+                .map(match => match[1].trim())
+                .filter(code => /<!doctype html|<html[\s>]|<body[\s>]/i.test(code));
+            if (genericBlocks.length) return genericBlocks[0];
+
+            if (cssBlocks.length || jsBlocks.length) {
+                return `<!doctype html>
+<html>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<style>${cssBlocks.join('\n')}</style>
+</head>
+<body>
+<script>${jsBlocks.join('\n')}<\/script>
+</body>
+</html>`;
+            }
+
+            return '';
+        }
+
+        function openCodePreview(code) {
+            if (!code) return;
+            currentPreviewCode = code;
+            codePreviewFrame.srcdoc = code;
+            codePreviewPanel.classList.remove('hidden');
+        }
+
+        function closeCodePreview() {
+            codePreviewPanel.classList.add('hidden');
+            codePreviewFrame.srcdoc = '';
+        }
+
+        function previewMessage(text) {
+            const code = extractPreviewCode(text);
+            if (code) openCodePreview(code);
+        }
+
+        async function copyPreviewCode() {
+            if (!currentPreviewCode) return;
+            try {
+                await navigator.clipboard.writeText(currentPreviewCode);
+            } catch (error) {
+                const textarea = document.createElement('textarea');
+                textarea.value = currentPreviewCode;
+                document.body.appendChild(textarea);
+                textarea.select();
+                document.execCommand('copy');
+                textarea.remove();
+            }
+            showNotification('Preview code copied.');
+        }
+
+        function downloadPreviewCode() {
+            if (!currentPreviewCode) return;
+            const blob = new Blob([currentPreviewCode], { type: 'text/html;charset=utf-8' });
+            const url = URL.createObjectURL(blob);
+            const anchor = document.createElement('a');
+            anchor.href = url;
+            anchor.download = `open-view-preview-${Date.now()}.html`;
+            document.body.appendChild(anchor);
+            anchor.click();
+            anchor.remove();
+            URL.revokeObjectURL(url);
         }
 
         function initInspectorResizer() {
@@ -1550,6 +1644,7 @@
                 const inclusionBtnStyle = msg.included ? "bg-emerald-950/80 text-emerald-400 border border-emerald-500/30" : "bg-[#ffffff0d] text-[#868686] border border-[#ffffff14]";
                 const inclusionIcon = msg.included ? "fa-check" : "fa-ban";
                 const inclusionText = msg.included ? "Included" : "Excluded";
+                const previewCode = isModel ? extractPreviewCode(msg.parts[0].text) : '';
 
                 div.innerHTML = `
                     <div class="${iconBg} rounded-full w-7 h-7 flex items-center justify-center flex-shrink-0 shadow">
@@ -1559,6 +1654,7 @@
                         <div class="flex justify-between items-center gap-3">
                             <p class="font-semibold text-xs text-sky-400">${senderName}</p>
                             <div class="flex items-center gap-1.5">
+                                ${previewCode ? `<button onclick="openCodePreview(${JSON.stringify(previewCode).replace(/`/g, '\\`')})" title="Preview web app" aria-label="Preview web app" class="text-[10px] text-sky-400 hover:text-sky-300 transition"><i class="fa-solid fa-window-maximize"></i></button>` : ''}
                                 ${isModel ? `<button onclick="speakText(${JSON.stringify(msg.parts[0].text).replace(/`/g, '\\`')})" title="Read aloud" aria-label="Read reply aloud" class="text-[10px] text-zinc-400 hover:text-zinc-100 transition"><i class="fa-solid fa-volume-high"></i></button>` : ''}
                                 <button onclick="toggleMessageInclusion(${idx})" title="Toggle inclusion" class="text-[10px] ${inclusionBtnStyle} px-2.5 py-0.5 rounded-full font-medium flex items-center gap-1 hover:opacity-85 transition">
                                     <i class="fa-solid ${inclusionIcon}"></i> <span>${inclusionText}</span>
@@ -1580,6 +1676,7 @@
                 const iconBg = isModel ? "bg-zinc-800 text-[#f5f5f5] border border-[#ffffff14]" : "bg-zinc-700 text-[#f5f5f5]";
                 const iconClass = isModel ? "fa-robot" : "fa-user";
                 const senderName = isModel ? "Assistant B" : "You";
+                const previewCode = isModel ? extractPreviewCode(msg.parts[0].text) : '';
 
                 let reasoningHtml = "";
                 if (isModel && msg.reasoning) {
@@ -1602,6 +1699,7 @@
                     <div class="max-w-[88%] space-y-2 text-[#f5f5f5]">
                         <div class="flex justify-between items-center gap-3">
                             <p class="font-semibold text-xs text-emerald-400">${senderName}</p>
+                            ${previewCode ? `<button onclick="openCodePreview(${JSON.stringify(previewCode).replace(/`/g, '\\`')})" title="Preview web app" aria-label="Preview web app" class="text-[10px] text-sky-400 hover:text-sky-300 transition"><i class="fa-solid fa-window-maximize"></i></button>` : ''}
                             ${isModel ? `<button onclick="speakText(${JSON.stringify(msg.parts[0].text).replace(/`/g, '\\`')})" title="Read aloud" aria-label="Read reply aloud" class="text-[10px] text-zinc-400 hover:text-zinc-100 transition"><i class="fa-solid fa-volume-high"></i></button>` : ''}
                         </div>
                         <p class="text-xs sm:text-sm text-[#a6a6a6] whitespace-pre-wrap">${escapeHtml(msg.parts[0].text)}</p>
@@ -1879,6 +1977,7 @@
                         groupId: 'group-default'
                     });
                     if (readAloudEnabled) speakText(reply);
+                    previewMessage(reply);
                     const responseTokens = dataA.usage?.completion_tokens || Math.ceil(reply.length / 4);
                     recordTokenUsage('Response A (Groq)', `Assistant A reply (${reply.length} chars)`, responseTokens);
                 } else {
@@ -1901,6 +2000,7 @@
                         groupId: 'group-default'
                     });
                     if (readAloudEnabled) speakText(replyB);
+                    previewMessage(replyB);
                     const responseTokensB = dataB.usage?.completion_tokens || Math.ceil(replyB.length / 4);
                     recordTokenUsage('Response B (Groq)', `Assistant B reply (${replyB.length} chars)`, responseTokensB);
                 }
