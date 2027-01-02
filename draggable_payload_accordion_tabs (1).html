@@ -241,6 +241,11 @@
             touch-action: none;
             z-index: 40;
         }
+        #inspector-panel.resizing,
+        #inspector-panel.resizing * {
+            transition: none !important;
+            user-select: none;
+        }
         #inspector-resizer::after {
             content: '';
             position: absolute;
@@ -713,6 +718,16 @@
                         <div class="flex items-center justify-between bg-[#121214] p-2.5 rounded-xl border border-zinc-800 text-xs">
                             <span class="text-zinc-400 text-[11px] font-medium">Session Total:</span>
                             <span id="tokens-module-total" class="font-bold font-mono text-zinc-100">0 tokens</span>
+                        </div>
+                        <div class="grid grid-cols-2 gap-2">
+                            <div class="bg-[#121214] p-2.5 rounded-xl border border-zinc-800">
+                                <div class="text-[9px] uppercase tracking-wider text-zinc-500">Latest TTFT</div>
+                                <div id="latest-ttft" class="text-xs font-mono font-bold text-zinc-100 mt-1">—</div>
+                            </div>
+                            <div class="bg-[#121214] p-2.5 rounded-xl border border-zinc-800">
+                                <div class="text-[9px] uppercase tracking-wider text-zinc-500">Latest Latency</div>
+                                <div id="latest-latency" class="text-xs font-mono font-bold text-zinc-100 mt-1">—</div>
+                            </div>
                         </div>
                         <div class="text-[10px] font-medium uppercase tracking-wider text-zinc-500 pt-1">Usage Log</div>
                         <div id="tokens-module-list" class="max-h-[220px] overflow-y-auto custom-scrollbar space-y-1.5 pr-1">
@@ -1201,17 +1216,25 @@
             const resize = (event) => {
                 const width = Math.min(600, Math.max(280, startWidth + (startX - event.clientX)));
                 inspectorPanel.style.width = `${width}px`;
+                inspectorPanel.style.maxWidth = '80vw';
             };
             const stop = () => {
                 inspectorResizer.classList.remove('dragging');
+                inspectorPanel.classList.remove('resizing');
                 document.removeEventListener('pointermove', resize);
                 document.removeEventListener('pointerup', stop);
+                try {
+                    localStorage.setItem('open-view.inspector-width', inspectorPanel.style.width);
+                } catch (error) {
+                    console.warn('Unable to save inspector width:', error);
+                }
             };
 
             inspectorResizer.addEventListener('pointerdown', (event) => {
                 startX = event.clientX;
                 startWidth = inspectorPanel.getBoundingClientRect().width;
                 inspectorResizer.classList.add('dragging');
+                inspectorPanel.classList.add('resizing');
                 document.addEventListener('pointermove', resize);
                 document.addEventListener('pointerup', stop);
                 event.preventDefault();
@@ -1221,8 +1244,19 @@
                 const currentWidth = inspectorPanel.getBoundingClientRect().width;
                 const delta = event.key === 'ArrowLeft' ? 16 : -16;
                 inspectorPanel.style.width = `${Math.min(600, Math.max(280, currentWidth + delta))}px`;
+                inspectorPanel.style.maxWidth = '80vw';
                 event.preventDefault();
             });
+
+            try {
+                const savedWidth = localStorage.getItem('open-view.inspector-width');
+                if (savedWidth) {
+                    inspectorPanel.style.width = savedWidth;
+                    inspectorPanel.style.maxWidth = '80vw';
+                }
+            } catch (error) {
+                console.warn('Unable to restore inspector width:', error);
+            }
         }
 
         function openPanelTab(tabName) {
@@ -1541,14 +1575,30 @@
             renderTokenHistoryModule();
         }
 
+        function recordResponseTiming(ttftMs, latencyMs) {
+            const lastLog = tokenHistoryLog[tokenHistoryLog.length - 1];
+            if (!lastLog) return;
+            lastLog.ttftMs = ttftMs;
+            lastLog.latencyMs = latencyMs;
+            renderTokenHistoryModule();
+        }
+
         function renderTokenHistoryModule() {
             const list = document.getElementById('tokens-module-list');
             const panelBadge = document.getElementById('panel-total-tokens-badge');
             const totalDisplay = document.getElementById('tokens-module-total');
+            const latestTtft = document.getElementById('latest-ttft');
+            const latestLatency = document.getElementById('latest-latency');
             const totalTokens = calculateTotalHistoricalTokens();
+            const latestTiming = tokenHistoryLog
+                .slice()
+                .reverse()
+                .find(log => log.ttftMs != null || log.latencyMs != null);
 
             if (panelBadge) panelBadge.innerText = `${totalTokens.toLocaleString()} tok`;
             if (totalDisplay) totalDisplay.innerText = `${totalTokens.toLocaleString()} tokens`;
+            if (latestTtft) latestTtft.innerText = latestTiming?.ttftMs != null ? `${latestTiming.ttftMs} ms` : '—';
+            if (latestLatency) latestLatency.innerText = latestTiming?.latencyMs != null ? `${latestTiming.latencyMs} ms` : '—';
 
             if (!list) return;
             list.innerHTML = '';
@@ -2035,6 +2085,7 @@
                     previewMessage(reply);
                     const responseTokens = dataA.usage?.completion_tokens || Math.ceil(reply.length / 4);
                     recordTokenUsage('Response A (Groq)', `Assistant A reply (${reply.length} chars)`, responseTokens);
+                    recordResponseTiming(dataA.ttftMs, dataA.latencyMs);
                 } else {
                     chatHistoryUI.push({
                         role: 'model',
@@ -2060,6 +2111,7 @@
                     previewMessage(replyB);
                     const responseTokensB = dataB.usage?.completion_tokens || Math.ceil(replyB.length / 4);
                     recordTokenUsage('Response B (Groq)', `Assistant B reply (${replyB.length} chars)`, responseTokensB);
+                    recordResponseTiming(dataB.ttftMs, dataB.latencyMs);
                 }
 
                 renderAll();
