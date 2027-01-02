@@ -1645,6 +1645,9 @@
                 const inclusionIcon = msg.included ? "fa-check" : "fa-ban";
                 const inclusionText = msg.included ? "Included" : "Excluded";
                 const previewCode = isModel ? extractPreviewCode(msg.parts[0].text) : '';
+                const timingHtml = isModel && (msg.ttftMs != null || msg.latencyMs != null)
+                    ? `<span class="text-[9px] font-mono text-zinc-500">${msg.ttftMs != null ? `TTFT ${msg.ttftMs} ms` : ''}${msg.ttftMs != null && msg.latencyMs != null ? ' · ' : ''}${msg.latencyMs != null ? `Latency ${msg.latencyMs} ms` : ''}</span>`
+                    : '';
 
                 div.innerHTML = `
                     <div class="${iconBg} rounded-full w-7 h-7 flex items-center justify-center flex-shrink-0 shadow">
@@ -1661,6 +1664,7 @@
                                 </button>
                             </div>
                         </div>
+                        ${timingHtml}
                         <p class="text-xs sm:text-sm text-[#a6a6a6] whitespace-pre-wrap">${escapeHtml(msg.parts[0].text)}</p>
                         ${reasoningHtml}
                     </div>
@@ -1677,6 +1681,9 @@
                 const iconClass = isModel ? "fa-robot" : "fa-user";
                 const senderName = isModel ? "Assistant B" : "You";
                 const previewCode = isModel ? extractPreviewCode(msg.parts[0].text) : '';
+                const timingHtml = isModel && (msg.ttftMs != null || msg.latencyMs != null)
+                    ? `<span class="text-[9px] font-mono text-zinc-500">${msg.ttftMs != null ? `TTFT ${msg.ttftMs} ms` : ''}${msg.ttftMs != null && msg.latencyMs != null ? ' · ' : ''}${msg.latencyMs != null ? `Latency ${msg.latencyMs} ms` : ''}</span>`
+                    : '';
 
                 let reasoningHtml = "";
                 if (isModel && msg.reasoning) {
@@ -1702,6 +1709,7 @@
                             ${previewCode ? `<button onclick="openCodePreview(${JSON.stringify(previewCode).replace(/`/g, '\\`')})" title="Preview web app" aria-label="Preview web app" class="text-[10px] text-sky-400 hover:text-sky-300 transition"><i class="fa-solid fa-window-maximize"></i></button>` : ''}
                             ${isModel ? `<button onclick="speakText(${JSON.stringify(msg.parts[0].text).replace(/`/g, '\\`')})" title="Read aloud" aria-label="Read reply aloud" class="text-[10px] text-zinc-400 hover:text-zinc-100 transition"><i class="fa-solid fa-volume-high"></i></button>` : ''}
                         </div>
+                        ${timingHtml}
                         <p class="text-xs sm:text-sm text-[#a6a6a6] whitespace-pre-wrap">${escapeHtml(msg.parts[0].text)}</p>
                         ${reasoningHtml}
                     </div>
@@ -1911,6 +1919,72 @@
             return str.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#039;");
         }
 
+        async function requestGroqStream(payload) {
+            const startedAt = performance.now();
+            let firstTokenAt = null;
+            let reply = '';
+            let usage = null;
+            const response = await fetch('/api/chat', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            });
+
+            if (!response.ok) {
+                const errorBody = await response.json().catch(() => ({}));
+                throw new Error(errorBody.error?.message || `Request failed (${response.status}).`);
+            }
+
+            const contentType = response.headers.get('content-type') || '';
+            if (!contentType.includes('text/event-stream') || !response.body) {
+                const data = await response.json();
+                return {
+                    reply: data.choices?.[0]?.message?.content || '',
+                    usage: data.usage || null,
+                    ttftMs: Math.round(performance.now() - startedAt),
+                    latencyMs: Math.round(performance.now() - startedAt)
+                };
+            }
+
+            const reader = response.body.getReader();
+            const decoder = new TextDecoder();
+            let buffer = '';
+
+            while (true) {
+                const { done, value } = await reader.read();
+                if (done) break;
+                buffer += decoder.decode(value, { stream: true });
+                const events = buffer.split(/\r?\n\r?\n/);
+                buffer = events.pop() || '';
+
+                for (const event of events) {
+                    const dataLine = event.split(/\r?\n/).find(line => line.startsWith('data:'));
+                    if (!dataLine) continue;
+                    const data = dataLine.slice(5).trim();
+                    if (!data || data === '[DONE]') continue;
+                    try {
+                        const chunk = JSON.parse(data);
+                        const delta = chunk.choices?.[0]?.delta?.content || '';
+                        if (delta) {
+                            if (firstTokenAt === null) firstTokenAt = performance.now();
+                            reply += delta;
+                        }
+                        if (chunk.usage) usage = chunk.usage;
+                    } catch (error) {
+                        console.warn('Unable to parse Groq stream event:', error);
+                    }
+                }
+            }
+
+            const finishedAt = performance.now();
+            return {
+                reply,
+                usage,
+                ttftMs: firstTokenAt === null ? null : Math.round(firstTokenAt - startedAt),
+                latencyMs: Math.round(finishedAt - startedAt)
+            };
+        }
+
         async function handleSendMessage(e) {
             e.preventDefault();
             const text = userInput.value.trim();
@@ -1929,15 +2003,8 @@
                 const groqPayload = buildGroqPayload(
                     isStateless ? [{ role: 'user', content: text }] : null
                 );
-                const groqUrl = '/api/chat';
 
-                let promiseA = fetch(groqUrl, {
-                    method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json'
-                    },
-                    body: JSON.stringify(groqPayload)
-                }).then(res => res.json());
+                let promiseA = requestGroqStream(groqPayload);
 
                 let promiseB = null;
                 if (isDualChat) {
@@ -1946,35 +2013,23 @@
                     if (modelBSelect === 'creative') {
                         groqPayloadB.messages[0].content += " Provide your response with high creativity and alternative wording.";
                     }
-                    promiseB = fetch(groqUrl, {
-                        method: 'POST',
-                        headers: {
-                            'Content-Type': 'application/json'
-                        },
-                        body: JSON.stringify(groqPayloadB)
-                    }).then(res => res.json());
+                    promiseB = requestGroqStream(groqPayloadB);
                 }
 
                 let dataA = await promiseA;
                 let dataB = promiseB ? await promiseB : null;
                 removeLoadingIndicator();
 
-                if (dataA?.error) {
-                    chatHistoryUI.push({
-                        role: 'model',
-                        parts: [{ text: 'Groq API Error: ' + (dataA.error.message || JSON.stringify(dataA.error)) }],
-                        included: false,
-                        reasoning: '',
-                        groupId: 'group-default'
-                    });
-                } else if (dataA?.choices?.[0]?.message?.content) {
-                    const reply = dataA.choices[0].message.content;
+                if (dataA.reply) {
+                    const reply = dataA.reply;
                     chatHistoryUI.push({
                         role: 'model',
                         parts: [{ text: reply }],
                         included: isStateless ? false : true,
                         reasoning: '',
-                        groupId: 'group-default'
+                        groupId: 'group-default',
+                        ttftMs: dataA.ttftMs,
+                        latencyMs: dataA.latencyMs
                     });
                     if (readAloudEnabled) speakText(reply);
                     previewMessage(reply);
@@ -1990,14 +2045,16 @@
                     });
                 }
 
-                if (isDualChat && dataB?.choices?.[0]?.message?.content) {
-                    const replyB = dataB.choices[0].message.content;
+                if (isDualChat && dataB?.reply) {
+                    const replyB = dataB.reply;
                     chatHistoryUIB.push({
                         role: 'model',
                         parts: [{ text: replyB }],
                         included: isStateless ? false : true,
                         reasoning: '',
-                        groupId: 'group-default'
+                        groupId: 'group-default',
+                        ttftMs: dataB.ttftMs,
+                        latencyMs: dataB.latencyMs
                     });
                     if (readAloudEnabled) speakText(replyB);
                     previewMessage(replyB);
