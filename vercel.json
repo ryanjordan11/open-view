@@ -1,8 +1,9 @@
 {
+  "outputDirectory": ".",
   "rewrites": [
     {
       "source": "/",
-      "destination": "/draggable_payload_accordion_tabs (1).html"
+      "destination": "/draggable_payload_accordion_tabs%20%281%29.html"
     }
   ]
 }
